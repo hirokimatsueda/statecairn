@@ -11,6 +11,8 @@
 
 statecairn は、Terraform の State と Run を扱う、小さなセルフホストの実行基盤です。Terraform CLI の `cloud` ブロックからそのまま使えます。
 
+> **個人による実験的なプロジェクトです。** statecairn は、小さくて人がレビューしきれるコードでどこまでできるかを確かめるための、1 人による未完成の試みです。本番での利用の実績はなく、サポートも、保守やセキュリティの修正を続ける約束もありません。Issue や Pull Request に返事ができないこともあります。読んで、試して、参考にしてもらうために公開しています。実際のインフラに使うことを考える場合は、State とクラウドの認証情報を扱うソフトウェアであることを踏まえてください。
+
 ## 使っている様子
 
 `cloud` ブロックを statecairn に向けると、`terraform plan` がクラスタの中のランナーで動きます。
@@ -181,7 +183,7 @@ flowchart LR
 
 ## 状況
 
-**開発中で、まだリリースはありません。** 実装済みのもの:
+**個人による未完成の実験で、まだリリースはありません。** 実装済みのもの:
 
 - ディスカバリ、認証、Organization、Project、Workspace（`cloud` ブロックでの `terraform init`）
 - ローカル実行のための、ロック付きの State の保管。State は KMS のエンベロープ暗号化で暗号化します
@@ -209,7 +211,7 @@ flowchart LR
 
 - Terraform CLI の `cloud` ブロック（`organization` と `workspaces { name | tags | project }`）が、変更なしにそのまま動くこと。互換性は、本物の `terraform` のバイナリを使うテストで確かめます。
 - Organization、Project、Workspace、State、Run（plan と apply）、変数、承認、GitHub App の連携。
-- 小さい〜中くらいの組織（数十チーム）の規模。
+- 小さい〜中くらいの組織（数十チーム）の規模。これは設計上の目標で、その規模で動かして確かめてはいません。
 
 ## 目標としないこと
 
