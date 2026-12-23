@@ -4,13 +4,13 @@
 
 statecairn has no release yet. From the first release on, only the latest release is supported.
 
+statecairn is a personal, experimental project maintained by one person. Reports are handled on a best-effort basis: there is no promised response time, and a fix may take time or may not come.
+
 ## Reporting a vulnerability
 
 **Do not report vulnerabilities in public issues, pull requests or discussions.**
 
 Use GitHub's private vulnerability reporting: open the repository's "Security" tab and choose "Report a vulnerability".
-
-> Note: GitHub offers this feature only for public repositories. This repository is private for now; the feature will be turned on when it becomes public.
 
 Please include:
 
