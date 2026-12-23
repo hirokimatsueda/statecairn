@@ -1,0 +1,48 @@
+# k3s のオーバーレイ（../k3s）に GitHub App を足す。
+# GitHub でのログイン、PR で plan・merge で apply の webhook、webhook だけを
+# インターネットから届ける Cloudflare Tunnel（cloudflared）。CLI と UI は
+# 今までどおり LAN の NodePort だけ。
+#
+#   ./prepare.sh <Tunnel の ID> <webhook のホスト名> <GitHub App の Client ID> <許す Organization（login:id）>
+#   kubectl apply -k .
+#
+# 用意するもの（どれもコミットしない。運用手順書 k3s.md）:
+#   - ../k3s/local/（../k3s/prepare.sh）
+#   - Secret statecairn-github（namespace statecairn。キー client-secret と
+#     private-key.pem）: GitHub App の Client secret と秘密鍵。運用者が
+#     kubectl create secret で作る
+#   - Secret statecairn-cloudflared（namespace statecairn。キー credentials.json）:
+#     cloudflared tunnel create が作る認証情報。運用者が同じく作る
+#   - local/: prepare.sh が作る（Tunnel の設定、webhook のシークレット、CA、
+#     GitHub の設定）
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../k3s
+  - cloudflared.yaml
+  - networkpolicy.yaml
+
+generatorOptions:
+  disableNameSuffixHash: true
+
+configMapGenerator:
+  # STATECAIRN_GITHUB_*（運用手順書 github-app.md）。
+  - name: statecairn-config
+    namespace: statecairn
+    behavior: merge
+    envs: [local/github.env]
+  # cloudflared の設定（ホスト名が入るので local/ に置く）と、転送先の API の
+  # 証明書を確かめる CA。
+  - name: statecairn-cloudflared
+    namespace: statecairn
+    files:
+      - config.yml=local/config.yml
+      - ca.crt=local/ca.crt
+
+secretGenerator:
+  - name: statecairn-github-webhook
+    namespace: statecairn
+    files: [webhook-secret=local/webhook-secret]
+
+patches:
+  - path: api-github.yaml

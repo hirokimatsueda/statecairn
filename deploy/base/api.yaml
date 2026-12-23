@@ -1,0 +1,106 @@
+# API サーバー（2 レプリカ）。CLI 用の API（8080、ALB から）と、
+# ランナー API（8443、TLS、ランナーの namespace からだけ）を持つ。
+# Pod Identity で State 用の KMS と S3 だけを使う。
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: statecairn-api
+  namespace: statecairn
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: statecairn-api
+  namespace: statecairn
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: statecairn-api
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: statecairn-api
+    spec:
+      serviceAccountName: statecairn-api
+      # Kubernetes API（Job の操作と TokenReview）に、この ServiceAccount の
+      # トークンで話す（internal/kube）。
+      automountServiceAccountToken: true
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: api
+          image: registry.example.com/statecairn-api@sha256:0000000000000000000000000000000000000000000000000000000000000000
+          args: ["serve"]
+          envFrom:
+            - configMapRef:
+                name: statecairn-config
+          env:
+            - name: STATECAIRN_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: statecairn-database
+                  key: app-url
+          ports:
+            - name: http
+              containerPort: 8080
+            - name: runner-api
+              containerPort: 8443
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests: {cpu: 250m, memory: 256Mi}
+            # State や構成（最大 64 MiB）を暗号化・復号しながら持つため、
+            # メモリには余裕を持たせる。
+            limits: {cpu: "2", memory: 2Gi}
+          volumeMounts:
+            - name: runner-api-tls
+              mountPath: /etc/statecairn/runner-api
+              readOnly: true
+      volumes:
+        - name: runner-api-tls
+          secret:
+            secretName: statecairn-runner-api-tls
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: statecairn
+  namespace: statecairn
+spec:
+  selector:
+    app.kubernetes.io/name: statecairn-api
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+# ランナーがつなぐ（STATECAIRN_RUNNER_API_URL）。ALB には出さない。
+apiVersion: v1
+kind: Service
+metadata:
+  name: statecairn-runner-api
+  namespace: statecairn
+spec:
+  selector:
+    app.kubernetes.io/name: statecairn-api
+  ports:
+    - name: runner-api
+      port: 8443
+      targetPort: runner-api

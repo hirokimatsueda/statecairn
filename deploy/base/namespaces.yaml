@@ -1,0 +1,15 @@
+# API と、ランナーの Job を分ける。どちらも
+# Pod Security Standards の restricted を強制する。
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: statecairn
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: statecairn-runners
+  labels:
+    pod-security.kubernetes.io/enforce: restricted

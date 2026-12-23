@@ -1,0 +1,20 @@
+# GitHub App の webhook のシークレットを API にファイルとしてマウントする
+# （STATECAIRN_GITHUB_WEBHOOK_SECRET_FILE）。
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: statecairn-api
+  namespace: statecairn
+spec:
+  template:
+    spec:
+      containers:
+        - name: api
+          volumeMounts:
+            - name: github-webhook
+              mountPath: /etc/statecairn/github-webhook
+              readOnly: true
+      volumes:
+        - name: github-webhook
+          secret:
+            secretName: statecairn-github-webhook

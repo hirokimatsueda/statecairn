@@ -1,0 +1,16 @@
+{{define "content"}}
+<h1>Organizations</h1>
+{{if .Orgs}}
+<table>
+<thead><tr><th>Name</th><th>Workspaces</th></tr></thead>
+<tbody>
+{{range .Orgs}}<tr>
+<td><a href="/app/orgs/{{.Name}}/workspaces">{{.Name}}</a></td>
+<td>{{.Workspaces}}</td>
+</tr>
+{{end}}</tbody>
+</table>
+{{else}}
+<p>You are not a member of any organization.</p>
+{{end}}
+{{end}}

@@ -1,0 +1,46 @@
+# API の設定（internal/server、internal/toolversions）。秘密（接続文字列、
+# 証明書と鍵、GitHub App の秘密）はここに置かず、Secret で渡す。
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: statecairn-config
+  namespace: statecairn
+data:
+  STATECAIRN_PUBLIC_URL: https://statecairn.example.com
+  STATECAIRN_AWS_REGION: ap-northeast-1
+  STATECAIRN_STATE_BUCKET: statecairn-state-example
+  STATECAIRN_STATE_KMS_KEY_ID: arn:aws:kms:ap-northeast-1:111122223333:alias/statecairn-state
+  STATECAIRN_SECRETS_KMS_KEY_ID: arn:aws:kms:ap-northeast-1:111122223333:alias/statecairn-secrets
+  # Google Cloud の認証を使う場合だけ（運用手順書 §7.1）。
+  # STATECAIRN_TOKEN_KMS_KEY_ID: arn:aws:kms:ap-northeast-1:111122223333:alias/statecairn-token
+  STATECAIRN_AUDIT_BUCKET: statecairn-audit-example
+  # ALB のサブネット（X-Forwarded-For を信じる範囲）。
+  STATECAIRN_TRUSTED_PROXY_CIDRS: 10.0.0.0/16
+  # 同期 Job が登録する terraform の版（先頭が既定版）。
+  STATECAIRN_TERRAFORM_VERSIONS: 1.17.1
+  # ランナー（kubernetes.md §6）。イメージは必ずダイジェストで指定し、
+  # statecairn-runner-policy の image と同じにする。
+  STATECAIRN_RUNNER_IMAGE: registry.example.com/statecairn-runner@sha256:0000000000000000000000000000000000000000000000000000000000000000
+  STATECAIRN_RUNNER_API_URL: https://statecairn-runner-api.statecairn.svc:8443
+  STATECAIRN_RUNNER_CA_CONFIGMAP: statecairn-runner-ca
+  STATECAIRN_RUNNER_API_TLS_CERT_FILE: /etc/statecairn/runner-api/tls.crt
+  STATECAIRN_RUNNER_API_TLS_KEY_FILE: /etc/statecairn/runner-api/tls.key
+---
+# ランナーが信頼する、ランナー API の証明書の CA（運用者が用意する）。
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: statecairn-runner-ca
+  namespace: statecairn-runners
+data:
+  ca.crt: |
+    # ランナー API の証明書を発行した CA の PEM に置き換える
+---
+# ValidatingAdmissionPolicy の引数: ランナーの Job に許すイメージ（ダイジェスト）。
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: statecairn-runner-policy
+  namespace: statecairn-runners
+data:
+  image: registry.example.com/statecairn-runner@sha256:0000000000000000000000000000000000000000000000000000000000000000

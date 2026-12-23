@@ -1,0 +1,44 @@
+# GitHub App の秘密と webhook のシークレットを API にファイルとしてマウントする
+# （API の ServiceAccount に Secret の読み取り
+# 権限は与えない）。Project 用の App の秘密は、
+# 使うときだけ運用者が Secret statecairn-github-project-apps を作る。ない
+# ときはマウントしない（optional）。
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: statecairn-api
+  namespace: statecairn
+spec:
+  template:
+    spec:
+      # Secret のボリュームのファイルは root の所有になるので、0400 では
+      # UID 65532 の API が読めない（2026-12-02 の EKS 検証）。所有グループを
+      # API のグループにして、グループだけに読ませる。
+      securityContext:
+        fsGroup: 65532
+      containers:
+        - name: api
+          volumeMounts:
+            - name: github
+              mountPath: /etc/statecairn/github
+              readOnly: true
+            - name: github-webhook
+              mountPath: /etc/statecairn/github-webhook
+              readOnly: true
+            - name: github-project-apps
+              mountPath: /etc/statecairn/github-project-apps
+              readOnly: true
+      volumes:
+        - name: github
+          secret:
+            secretName: statecairn-github
+            defaultMode: 0440
+        - name: github-webhook
+          secret:
+            secretName: statecairn-github-webhook
+            defaultMode: 0440
+        - name: github-project-apps
+          secret:
+            secretName: statecairn-github-project-apps
+            defaultMode: 0440
+            optional: true

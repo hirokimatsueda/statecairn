@@ -1,0 +1,53 @@
+# API の最小の権限。与えないもの: secrets、
+# serviceaccounts、pods/exec、pods/log、roles・rolebindings、ほかの
+# namespace への権限。
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: statecairn-api
+  namespace: statecairn-runners
+rules:
+  - apiGroups: ["batch"]
+    resources: ["jobs"]
+    verbs: ["create", "get", "list", "delete"]
+  # TokenReview で得た Pod の確認（runnerapi.TokenReviewAuth）。
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: statecairn-api
+  namespace: statecairn-runners
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: statecairn-api
+subjects:
+  - kind: ServiceAccount
+    name: statecairn-api
+    namespace: statecairn
+---
+# TokenReview はクラスタ単位のリソース。
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: statecairn-api-tokenreview
+rules:
+  - apiGroups: ["authentication.k8s.io"]
+    resources: ["tokenreviews"]
+    verbs: ["create"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: statecairn-api-tokenreview
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: statecairn-api-tokenreview
+subjects:
+  - kind: ServiceAccount
+    name: statecairn-api
+    namespace: statecairn

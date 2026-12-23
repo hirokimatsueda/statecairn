@@ -1,0 +1,19 @@
+# kind の検証環境のクラスタ。create-cluster.sh が
+# __HOST_PORT__ を置き換えて使う。
+#
+# - control-plane: API と Postgres が動く。CLI 用の API（Service statecairn の
+#   NodePort 30443。overlay/api-kind.yaml）を、手元の 127.0.0.1:<HOST_PORT> に出す。
+# - worker2 台: ランナーの plan 用と apply 用。ランナーの Pod は nodeSelector
+#   statecairn.hirokimatsueda.github.io/node-pool=runner-plan / runner-apply のノードにしか置かれない
+#  （internal/runs/kubeexec）ので、create-cluster.sh が
+#   ラベルを付ける。1台のノードに両方の値は付けられないため2台にする。
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      - containerPort: 30443
+        hostPort: __HOST_PORT__
+        listenAddress: "127.0.0.1"
+  - role: worker
+  - role: worker

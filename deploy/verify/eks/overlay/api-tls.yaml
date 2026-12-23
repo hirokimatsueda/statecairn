@@ -1,0 +1,30 @@
+# CLI 用の API（8080）も TLS を話す（STATECAIRN_TLS_CERT_FILE は
+# local/config.env）。kubectl port-forward で localhost:8443 に出す。
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: statecairn-api
+  namespace: statecairn
+spec:
+  template:
+    spec:
+      containers:
+        - name: api
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+              scheme: HTTPS
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+              scheme: HTTPS
+          volumeMounts:
+            - name: api-tls
+              mountPath: /etc/statecairn/api-tls
+              readOnly: true
+      volumes:
+        - name: api-tls
+          secret:
+            secretName: statecairn-api-tls

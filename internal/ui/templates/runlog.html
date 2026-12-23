@@ -1,0 +1,19 @@
+{{define "scripts"}}<script src="/app/static/log.js" defer></script>{{end}}
+{{define "content"}}
+{{with .Log}}
+<nav class="crumbs" aria-label="Breadcrumb"><ol>
+<li><a href="/app/">Home</a></li>
+<li><a href="/app/orgs/{{.Org}}/workspaces">{{.Org}}</a></li>
+<li><a href="/app/orgs/{{.Org}}/workspaces/{{.Workspace}}">{{.Workspace}}</a></li>
+<li><a href="/app/orgs/{{.Org}}/workspaces/{{.Workspace}}/runs">Runs</a></li>
+<li><a href="/app/runs/{{.RunID}}">{{.RunID}}</a></li>
+<li><span aria-current="page">{{.Phase}} log</span></li>
+</ol></nav>
+{{template "wstabs" $}}
+<h1>{{if eq .Phase "plan"}}plan{{else}}apply{{end}} log</h1>
+<p>Status: <span id="log-status">{{.Status}}</span></p>
+<p><a href="/app/runs/{{.RunID}}/{{.Phase}}/log.txt">Full log (plain text)</a></p>
+<pre id="log" class="log" data-src="/app/runs/{{.RunID}}/{{.Phase}}/log.json"></pre>
+<noscript><p class="note">JavaScript is disabled, so the log does not update by itself. Open the full log above.</p></noscript>
+{{end}}
+{{end}}

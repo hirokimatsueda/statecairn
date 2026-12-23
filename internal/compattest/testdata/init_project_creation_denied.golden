@@ -1,0 +1,12 @@
+GET /.well-known/terraform.json -> 200
+  auth=token accept=application%2Fjson body=0B
+GET /api/v2/ping -> 204
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /api/v2/organizations/example-org/entitlement-set -> 200
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /api/v2/organizations/example-org/workspaces/example-ws -> 404
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /api/v2/organizations/example-org/projects?filter%5Bnames%5D=team-a -> 200
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+POST /api/v2/organizations/example-org/projects -> 403
+  auth=token accept=application%2Fvnd.api%2Bjson content-type=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=60B

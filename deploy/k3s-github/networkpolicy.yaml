@@ -1,0 +1,43 @@
+# cloudflared の外向きの通信。インターネット
+# に面した部品が、自宅の LAN の機器、Postgres、k3s の API サーバーに届かない
+# ようにする。考え方はランナーの runner-egress と同じ。
+#
+# Cloudflare に出るポートは絞らない（公開のアドレスならどのポートも許す）。
+# 除外は RFC 1918、リンクローカル、共有アドレス空間。k3s の Pod と Service
+# （10.42/16、10.43/16）とノードの LAN の IP もここに入る。自宅の LAN がこの外の範囲を使っていれば、except に足す。
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: cloudflared-egress
+  namespace: statecairn
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: statecairn-cloudflared
+  policyTypes: ["Egress"]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: statecairn-api
+      ports:
+        - {protocol: TCP, port: 8080}
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 169.254.0.0/16
+              - 100.64.0.0/10

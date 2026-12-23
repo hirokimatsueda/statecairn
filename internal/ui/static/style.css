@@ -1,0 +1,229 @@
+/* statecairn の UI のスタイル。色はロゴ（docs/images/statecairn-logo.png）
+   から取った。色はすべて下の変数で決め、OS の設定が暗い配色なら
+   （prefers-color-scheme: dark）変数だけを差し替える。ヘッダはどちらでも
+   ロゴの濃い緑。
+   文字と背景のコントラスト比は、明るい配色・暗い配色のどちらでも WCAG AA
+   （4.5:1）以上にする（各変数の注記の比は、その配色の背景・面に対するもの）。
+   黄色（--accent）は文字に使わない。ヘッダの線と、飾りの線にだけ使う。 */
+:root {
+  color-scheme: light;
+  --ink: #0e3330;          /* ロゴの文字の濃い緑。ヘッダの背景（両方の配色） */
+  --accent: #f6ad25;       /* ロゴの黄色。飾りの線だけ */
+  --bg: #f5f7f6;           /* ページの背景 */
+  --surface: #ffffff;      /* 表・区画（カード） */
+  --text: #1b2a27;         /* 面の上で 14.9:1 */
+  --heading: #0e3330;
+  --muted: #56665f;        /* 補足の文字。面の上で 6.1:1、背景の上で 5.6:1、--tint の上で 5.4:1 */
+  --line: #dfe6e3;
+  --line-strong: #c5d3cd;
+  --link: #1f5a46;         /* 面の上で 8.0:1、--tint の上で 7.2:1 */
+  --link-hover: #164234;
+  --primary: #1f5a46;      /* 主ボタンの背景（白い文字で 8.0:1） */
+  --primary-hover: #164234;
+  --primary-text: #ffffff;
+  --danger: #b42318;       /* 危険の文字・枠（面の上で 6.6:1） */
+  --danger-bg: #b42318;    /* 危険ボタンの背景（白い文字で 6.6:1） */
+  --danger-hover: #8f1c13;
+  --danger-tint: #fdecea;
+  --tint: #edf4f0;         /* 案内、行のホバー */
+  --code-bg: #eef2f0;
+  --shadow: 0 1px 2px rgba(14, 51, 48, 0.06), 0 1px 1px rgba(14, 51, 48, 0.04);
+  /* Run の状態の札（背景、点） */
+  --st-neutral: #eef2f0; --st-neutral-dot: #7d8d88;
+  --st-wait: #fff3d1;    --st-wait-dot: #c07c00;
+  --st-run: #e3f0ea;     --st-run-dot: #2f7d63;
+  --st-done: #dcefe5;    --st-done-dot: #1f5a46;
+  --st-err: #fde4e0;     --st-err-dot: #b42318;
+  --radius: 8px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #0e1412;
+    --surface: #151d1a;
+    --text: #e2eae6;       /* 面の上で 14.0:1 */
+    --heading: #f0f5f2;
+    --muted: #9fb0a9;      /* 面の上で 7.6:1、背景の上で 8.2:1、--tint の上で 6.9:1 */
+    --line: #25312d;
+    --line-strong: #34433e;
+    --link: #7fd1ab;       /* 面の上で 9.5:1、--tint の上で 8.6:1 */
+    --link-hover: #a5e2c5;
+    --primary: #2a7a5e;    /* 白い文字で 5.2:1 */
+    --primary-hover: #33906f;
+    --primary-text: #ffffff;
+    --danger: #f2897d;     /* 面の上で 7.1:1 */
+    --danger-bg: #b42318;
+    --danger-hover: #cc2a1d;
+    --danger-tint: #3a1d1a;
+    --tint: #1a2622;
+    --code-bg: #1c2622;
+    --shadow: none;
+    --st-neutral: #26302d; --st-neutral-dot: #8c9c97;
+    --st-wait: #3d3216;    --st-wait-dot: #f0b440;
+    --st-run: #183128;     --st-run-dot: #5cc497;
+    --st-done: #1a3a2d;    --st-done-dot: #7fd1ab;
+    --st-err: #43201c;     --st-err-dot: #f2897d;
+  }
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--link); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+a:hover { color: var(--link-hover); }
+:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; border-radius: 4px; }
+h1 { color: var(--heading); font-size: 1.6rem; font-weight: 650; letter-spacing: -0.01em; line-height: 1.3; margin: 1.25rem 0 1rem; }
+h2 { color: var(--heading); font-size: 1.1rem; font-weight: 600; margin: 1.75rem 0 0.75rem; }
+p { margin: 0.5rem 0; }
+code, pre, .log { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+code { font-size: 0.875em; background: var(--code-bg); padding: 0.1rem 0.35rem; border-radius: 4px; }
+
+/* ヘッダ: ロゴの濃い緑に、細い黄色の線 */
+header {
+  display: flex; gap: 1.25rem; align-items: center;
+  padding: 0 1.5rem; height: 3.25rem;
+  background: var(--ink); color: #ffffff;
+  border-bottom: 2px solid var(--accent);
+}
+header a { color: #ffffff; text-decoration: none; }
+header a:hover { color: var(--accent); }
+header :focus-visible { outline-color: var(--accent); }
+header .brand { font-weight: 700; font-size: 1.05rem; letter-spacing: 0.01em; }
+/* いま見ている Organization。ロゴと区切って示す */
+header .context { padding-left: 1.25rem; border-left: 1px solid rgba(255, 255, 255, 0.25); color: #d6e4df; }
+/* 個人のもの（ログイン名、API トークン、ログアウト）は右にまとめる */
+header .account { margin-left: auto; display: flex; gap: 1.25rem; align-items: center; font-size: 0.9rem; }
+header .user { color: #b9cdc6; }
+header form { margin: 0; }
+header button {
+  background: transparent; color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.45);
+  padding: 0.25rem 0.75rem; font-size: 0.85rem;
+}
+header button:hover { background: rgba(255, 255, 255, 0.12); border-color: #ffffff; }
+
+main { max-width: 64rem; margin: 0 auto; padding: 1.25rem 1.5rem 3rem; }
+
+/* パンくず: 区切りの「/」は CSS で付ける */
+.crumbs ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; font-size: 0.85rem; color: var(--muted); }
+.crumbs li + li::before { content: "/"; padding: 0 0.5rem; color: var(--line-strong); }
+.crumbs a { color: var(--muted); text-decoration: none; }
+.crumbs a:hover { color: var(--link); text-decoration: underline; }
+.crumbs [aria-current="page"] { color: var(--text); }
+
+/* Workspace のタブ: 今のタブは太字と下線（色だけに頼らない） */
+.tabs ul { list-style: none; margin: 1rem 0 0; padding: 0; display: flex; gap: 0.25rem; border-bottom: 1px solid var(--line); }
+.tabs a {
+  display: block; padding: 0.5rem 0.9rem; color: var(--muted); text-decoration: none;
+  border-bottom: 2px solid transparent; margin-bottom: -1px; border-radius: 6px 6px 0 0;
+}
+.tabs a:hover { color: var(--text); background: var(--tint); }
+.tabs a[aria-current] { color: var(--heading); font-weight: 600; border-bottom-color: var(--link); }
+
+/* フォーム */
+button {
+  font: inherit; font-weight: 500; line-height: 1.4;
+  padding: 0.45rem 1rem; border-radius: 6px; cursor: pointer;
+  border: 1px solid var(--primary); background: var(--primary); color: var(--primary-text);
+}
+button:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+/* 副ボタン: 白地（面の色）に枠 */
+button.secondary { background: var(--surface); color: var(--text); border-color: var(--line-strong); }
+button.secondary:hover { background: var(--tint); border-color: var(--line-strong); }
+/* 危険ボタン（却下、破棄、失効）: 枠と文字だけを赤にし、ホバーで塗る */
+button.danger { background: var(--surface); color: var(--danger); border-color: var(--danger); }
+button.danger:hover { background: var(--danger-bg); border-color: var(--danger-bg); color: #ffffff; }
+input[type="text"], select, textarea {
+  font: inherit; color: var(--text); background: var(--surface);
+  padding: 0.4rem 0.6rem; border: 1px solid var(--line-strong); border-radius: 6px;
+}
+textarea { width: 100%; max-width: 36rem; resize: vertical; }
+input[type="text"]:focus, select:focus, textarea:focus { outline: 2px solid var(--link); outline-offset: 0; border-color: var(--link); }
+label { color: var(--text); }
+form p { margin: 0.75rem 0; }
+
+/* Workspace の一覧の絞り込み */
+.filter { display: flex; gap: 0.5rem; align-items: center; margin: 0 0 1rem; }
+
+/* 表: 面の色のカードにし、見出しは小さめの補足の色 */
+table {
+  width: 100%; border-collapse: separate; border-spacing: 0;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  box-shadow: var(--shadow); overflow: hidden;
+}
+th, td { text-align: left; vertical-align: middle; padding: 0.65rem 0.9rem; border-bottom: 1px solid var(--line); }
+tr:last-child > th, tr:last-child > td { border-bottom: none; }
+thead th {
+  font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em;
+  color: var(--muted); background: var(--surface); white-space: nowrap;
+}
+tbody tr:hover > td { background: var(--tint); }
+/* 縦の表（項目名と値）: 項目名は補足の色で、幅をそろえる */
+tbody th { width: 28%; font-weight: 500; color: var(--muted); white-space: nowrap; }
+td form { margin: 0; }
+/* 表のすぐ後のボタン（「すべて失効」など）と、前後の段落との間をあける */
+table + form, table + p { margin-top: 0.75rem; }
+
+/* 案内とエラー */
+.note { background: var(--tint); border: 1px solid var(--line); border-left: 3px solid var(--link); border-radius: 6px; padding: 0.65rem 0.9rem; }
+/* 保守の状態の帯（maintenance-mode.md §7）。待ちの状態と同じ色 */
+.maintenance { background: var(--st-wait); border: 1px solid var(--line); border-left: 3px solid var(--st-wait-dot); border-radius: 6px; padding: 0.65rem 0.9rem; margin: 0 0 1rem; }
+.error { background: var(--danger-tint); border: 1px solid var(--danger); border-left-width: 3px; border-radius: 6px; padding: 0.65rem 0.9rem; }
+.new-token { background: var(--tint); border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: var(--radius); padding: 0.25rem 1rem 0.75rem; }
+.new-token input { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; width: 100%; max-width: 40rem; }
+section { margin: 0 0 1.5rem; }
+
+/* Run の詳細: 「次にすること」の枠と、plan・apply を並べる区画 */
+h1 .status { vertical-align: middle; margin-left: 0.6rem; font-size: 0.85rem; font-weight: 500; letter-spacing: 0; }
+.next {
+  background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--accent);
+  border-radius: var(--radius); box-shadow: var(--shadow); padding: 0.25rem 1.25rem 0.75rem; margin: 1rem 0 1.5rem;
+}
+.next h2 { margin-top: 0.75rem; }
+.next form p { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.phases { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; margin-bottom: 0.5rem; }
+.phases section {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  box-shadow: var(--shadow); padding: 0.25rem 1.25rem 0.75rem; margin: 0;
+}
+.phases h2 { margin-top: 0.75rem; font-size: 1rem; }
+
+.log {
+  background: var(--code-bg); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 1rem; overflow-x: auto; white-space: pre-wrap; word-break: break-all; font-size: 0.85rem; line-height: 1.5;
+}
+
+/* Run の状態: 淡い背景の丸い札と色の点。文字（状態の説明）で意味を伝え、
+   色は補助。札の上の文字は、どちらの配色でも 10:1 以上。 */
+.status {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.1rem 0.65rem; border-radius: 999px; font-size: 0.8rem; font-weight: 500; line-height: 1.6;
+  background: var(--st-neutral); color: var(--text); white-space: nowrap;
+}
+.status::before { content: ""; width: 0.45rem; height: 0.45rem; border-radius: 50%; background: var(--st-neutral-dot); }
+/* 確定待ち */
+.status-planned, .status-planned_and_saved { background: var(--st-wait); }
+.status-planned::before, .status-planned_and_saved::before { background: var(--st-wait-dot); }
+/* 進行中 */
+.status-pending, .status-plan_queued, .status-planning, .status-confirmed, .status-apply_queued, .status-applying { background: var(--st-run); }
+.status-pending::before, .status-plan_queued::before, .status-planning::before, .status-confirmed::before, .status-apply_queued::before, .status-applying::before { background: var(--st-run-dot); }
+/* 完了 */
+.status-applied, .status-planned_and_finished { background: var(--st-done); }
+.status-applied::before, .status-planned_and_finished::before { background: var(--st-done-dot); }
+/* エラー（破棄とキャンセルは既定の灰色） */
+.status-errored { background: var(--st-err); }
+.status-errored::before { background: var(--st-err-dot); }
+
+time { white-space: nowrap; }
+
+/* 変数の画面 */
+.muted { color: var(--muted); }
+td pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0.4rem 0 0; }
+td code { overflow-wrap: anywhere; }

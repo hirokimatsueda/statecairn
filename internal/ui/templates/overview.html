@@ -1,0 +1,119 @@
+{{define "content"}}
+<nav class="crumbs" aria-label="Breadcrumb"><ol>
+<li><a href="/app/">Home</a></li>
+<li><a href="/app/orgs/{{.Org}}/workspaces">{{.Org}}</a></li>
+<li><span aria-current="page">{{.Workspace}}</span></li>
+</ol></nav>
+{{template "wstabs" .}}
+<h1>{{.Workspace}}</h1>
+{{with .Overview}}
+<table>
+<tbody>
+<tr><th>Project</th><td>{{.Project}}</td></tr>
+<tr><th>Execution</th><td>{{if eq .ExecutionMode "remote"}}Remote{{else}}Local{{end}}</td></tr>
+<tr><th>Terraform</th><td>{{.TerraformVersion}}</td></tr>
+<tr><th>Auto-apply</th><td>{{if .AutoApply}}On{{else}}Off{{end}}</td></tr>
+<tr><th>Provider lock file</th><td>{{if .ProviderLockRequired}}Required{{else}}Not required{{end}}</td></tr>
+<tr><th>Lock</th><td>{{with .Lock}}Locked by {{if .RunID}}run <a href="/app/runs/{{.RunID}}">{{.RunID}}</a>{{else}}{{.Holder}}{{end}}{{if not .At.IsZero}} ({{ago .At}}){{end}}{{if .Reason}}<br>Reason: {{.Reason}}{{end}}{{else}}Unlocked{{end}}</td></tr>
+<tr><th>Latest run</th><td>{{with .LatestRun}}<a href="/app/runs/{{.ID}}">{{.ID}}</a> <span class="status status-{{.Status}}">{{.StatusLabel}}</span> {{ago .CreatedAt}}{{else}}—{{end}}</td></tr>
+</tbody>
+</table>
+
+<h2 id="tags">Tags</h2>
+{{$edit := .CanEditTags}}
+{{with .Tags}}
+<table>
+<thead><tr><th>Key</th><th>Value</th>{{if $edit}}<th></th>{{end}}</tr></thead>
+<tbody>
+{{range .}}<tr><td><code>{{.Key}}</code></td><td>{{if .Value}}<code>{{.Value}}</code>{{else}}—{{end}}</td>{{if $edit}}<td><form method="post" action="/app/orgs/{{$.Org}}/workspaces/{{$.Workspace}}/tags/remove">
+<input type="hidden" name="csrf_token" value="{{$.CSRFToken}}"><input type="hidden" name="key" value="{{.Key}}">
+<button type="submit" class="secondary">Remove</button></form></td>{{end}}</tr>
+{{end}}</tbody>
+</table>
+{{else}}
+<p>No tags.</p>
+{{end}}
+{{if $edit}}
+<form method="post" action="/app/orgs/{{$.Org}}/workspaces/{{$.Workspace}}/tags">
+<input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+<p><label>Key <input type="text" name="key" required maxlength="128" pattern="[A-Za-z0-9_.:\-]+"></label>
+<label>Value (optional) <input type="text" name="value" maxlength="256"></label>
+<button type="submit" class="secondary">Add or change tag</button></p>
+</form>
+<p class="note">Configurations with <code>workspaces { tags = {…} }</code> select the workspaces that have all of their tags. Removing a tag hides this workspace from those that use it; one that still has the tag may add it back on its next <code>terraform init</code>. After changing tags, run <code>terraform init</code> again where they are used.</p>
+{{end}}
+
+<h2 id="repository">Repository</h2>
+{{with .Link}}
+{{if .ByOwners}}<p class="note">The organization's owners linked this workspace; ask them to change its link.</p>
+{{else if .NotConfigured}}<p class="note">The project's GitHub App <code>{{.App}}</code> is not configured on this server, so the link cannot be changed here. Ask the organization's owners.</p>
+{{else if .Paused}}<p class="note">Changing the link is paused during maintenance.</p>
+{{else}}
+<details{{if not .Linked}} open{{end}}>
+<summary>{{if .Linked}}Change the link{{else}}Link to a repository{{end}}</summary>
+<form method="post" action="/app/orgs/{{$.Org}}/workspaces/{{$.Workspace}}/github">
+<input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+<p><label>Repository (OWNER/NAME) <input type="text" name="repo" required maxlength="200" value="{{.Repo}}"></label></p>
+<p><label>Working directory (optional) <input type="text" name="working_directory" maxlength="1024" value="{{.WorkingDirectory}}"></label></p>
+<p><label>Other paths whose changes plan the workspace (optional, one per line)<br><textarea name="trigger_prefixes" rows="3" cols="50">{{.TriggerPrefixes}}</textarea></label></p>
+<p><label><input type="checkbox" name="pr_plans"{{if .PRPlans}} checked{{end}}> Plan pull requests</label>
+<label><input type="checkbox" name="apply_on_merge"{{if .ApplyOnMerge}} checked{{end}}> Apply merges by themselves</label></p>
+<p><button type="submit">{{if .Linked}}Change the link{{else}}Link{{end}}</button></p>
+</form>
+<p class="note">The project's GitHub App <code>{{.App}}</code> must be installed on the repository. The workspace tracks the repository's default branch. Once linked, the Terraform CLI may only plan this workspace; only the organization's owners can unlink it.</p>
+</details>
+{{end}}
+{{end}}
+{{with .Repo}}
+<table>
+<tbody>
+<tr><th>Repository</th><td>{{.FullName}}</td></tr>
+<tr><th>Branch</th><td>{{.Branch}}</td></tr>
+<tr><th>Working directory</th><td>{{if .WorkingDirectory}}<code>{{.WorkingDirectory}}</code>{{else}}(repository root){{end}}</td></tr>
+<tr><th>Plan on pull requests</th><td>{{if .PRPlans}}On{{else}}Off{{end}}</td></tr>
+<tr><th>Apply on merge</th><td>{{if .ApplyOnMerge}}On{{else}}Off{{end}}</td></tr>
+</tbody>
+</table>
+{{with $.Overview.Start}}
+<h2 id="start">Start a run</h2>
+{{if .ConfigVersionID}}
+<table>
+<tbody>
+<tr><th>Latest push to {{.Branch}}</th><td><a href="{{.CommitURL}}"><code>{{.SHA}}</code></a> received {{ago .ReceivedAt}}{{if .Pusher}}, pushed by {{.Pusher}}{{end}}{{if .PushRunID}} (run <a href="/app/runs/{{.PushRunID}}">{{.PushRunID}}</a>){{end}}</td></tr>
+{{if .Forced}}<tr><th>Warning</th><td>This commit reached the branch by a force push.</td></tr>{{end}}
+</tbody>
+</table>
+{{end}}
+{{if .Problem}}<p>{{.Problem}}</p>
+{{else if .Paused}}<p>Starting runs is paused during maintenance.</p>
+{{else if .NoQueue}}<p>Run execution is not configured, so runs cannot be started.</p>
+{{else if or .CanPlan .CanApply}}
+<p class="note">A run started here plans the latest push to {{.Branch}} that statecairn received, shown above; compare it with the branch on GitHub. A run that may apply stops after its plan, and applies only once it is confirmed (or approved, under an approval policy).</p>
+<form method="post" action="/app/orgs/{{$.Org}}/workspaces/{{$.Workspace}}/runs">
+<input type="hidden" name="csrf_token" value="{{$.CSRFToken}}"><input type="hidden" name="configuration_version" value="{{.ConfigVersionID}}">
+<p>{{if .CanPlan}}<button type="submit" name="kind" value="plan" class="secondary">Start plan only</button> {{end}}{{if .CanApply}}<button type="submit" name="kind" value="apply">Start plan and apply</button>{{end}}</p>
+</form>
+{{else}}<p>Your role on this workspace does not allow starting runs.</p>
+{{end}}
+{{end}}
+{{with $.Overview.Drift}}
+<h2 id="drift">Drift check</h2>
+<table>
+<tbody>
+<tr><th>Schedule</th><td>A plan of the latest push every {{.Every}}; next at {{.Next}}</td></tr>
+<tr><th>Last check</th><td>{{if .LastRunID}}<a href="/app/runs/{{.LastRunID}}">{{.LastRunID}}</a> {{with .Result}}<strong>{{.}}</strong>{{else}}<span class="status status-{{.LastStatus}}">{{.StatusLabel}}</span>{{end}}{{else}}—{{end}}</td></tr>
+{{if .Skip}}<tr><th>Last skipped</th><td>{{ago .SkipAt}}: {{.Skip}}</td></tr>{{end}}
+</tbody>
+</table>
+<p class="note">"Changes found" means the branch and the real infrastructure differ: a change made outside the branch, or a merge not applied yet.</p>
+{{end}}
+{{else}}
+<p>This workspace is not linked to a repository.</p>
+{{end}}
+{{end}}
+
+<h2>Approval policy</h2>
+{{with .Policy}}<p>Set on the {{if .OfProject}}project{{else}}workspace{{end}}. Before apply, a run needs {{.Required}} approval(s) from the team <strong>{{.ApproverTeam}}</strong>.{{if .AllowSelf}} The run's creator may approve it too.{{end}}{{if .AllowAutoApply}} With <code>-auto-approve</code>, the run applies without approvals.{{end}}</p>
+{{else}}<p>No approval policy. Runs need no approvals before apply.</p>
+{{end}}
+{{end}}

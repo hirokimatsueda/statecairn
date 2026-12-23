@@ -1,0 +1,89 @@
+# kind の検証環境のオーバーレイ。
+# 環境ごとの値（AWS の設定、イメージのダイジェスト、パスワード、証明書、
+# credbridge のトークン）は ../build-images.sh と ./prepare.sh が local/ に作る
+# （コミットしない）。このファイルは書き換えずに使う。
+#
+#   ../build-images.sh && ./prepare.sh
+#   kubectl --context kind-statecairn apply -k .
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../../base
+  - ../../postgres
+
+# deploy/base が名前で参照しているので、名前に hash を付けない。
+generatorOptions:
+  disableNameSuffixHash: true
+
+configMapGenerator:
+  # deploy/base の雛形の値を置き換える（運用手順書 §6.1）。
+  - name: statecairn-config
+    namespace: statecairn
+    behavior: merge
+    envs: [local/config.env]
+  - name: statecairn-runner-ca
+    namespace: statecairn-runners
+    behavior: merge
+    files: [ca.crt=local/ca.crt]
+  # イメージのダイジェスト（下の replacements の元。API は読まない）。
+  - name: kind-images
+    namespace: statecairn
+    envs: [local/images.env]
+
+secretGenerator:
+  - name: statecairn-database
+    namespace: statecairn
+    envs: [local/database.env]
+  - name: statecairn-runner-api-tls
+    namespace: statecairn
+    type: kubernetes.io/tls
+    files: [tls.crt=local/runner-api.crt, tls.key=local/runner-api.key]
+  - name: statecairn-api-tls
+    namespace: statecairn
+    type: kubernetes.io/tls
+    files: [tls.crt=local/api.crt, tls.key=local/api.key]
+  - name: postgres
+    namespace: statecairn-db
+    envs: [local/postgres.env]
+  # API と credbridge が共有するトークン。
+  - name: statecairn-credbridge-token
+    namespace: statecairn
+    files: [token=local/credbridge-token]
+
+replacements:
+  # API・migrate・sync のイメージ。
+  - source:
+      kind: ConfigMap
+      name: kind-images
+      fieldPath: data.API_IMAGE
+    targets:
+      - select: {kind: Deployment, name: statecairn-api}
+        fieldPaths:
+          - spec.template.spec.containers.[name=api].image
+      - select: {kind: Job, name: statecairn-migrate}
+        fieldPaths:
+          - spec.template.spec.containers.[name=migrate].image
+      - select: {kind: Job, name: statecairn-sync-tool-versions}
+        fieldPaths:
+          - spec.template.spec.containers.[name=sync].image
+  - source:
+      kind: ConfigMap
+      name: kind-images
+      fieldPath: data.CREDBRIDGE_IMAGE
+    targets:
+      - select: {kind: Deployment, name: statecairn-api}
+        fieldPaths:
+          - spec.template.spec.containers.[name=credbridge].image
+  # VAP が許すランナーのイメージは、API が Job に使うものと同じにする
+  # （運用手順書 §5）。
+  - source:
+      kind: ConfigMap
+      name: statecairn-config
+      fieldPath: data.STATECAIRN_RUNNER_IMAGE
+    targets:
+      - select: {kind: ConfigMap, name: statecairn-runner-policy}
+        fieldPaths:
+          - data.image
+
+patches:
+  - path: api-kind.yaml

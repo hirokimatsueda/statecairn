@@ -1,0 +1,104 @@
+{{define "content"}}
+{{with .Run}}
+<nav class="crumbs" aria-label="Breadcrumb"><ol>
+<li><a href="/app/">Home</a></li>
+<li><a href="/app/orgs/{{$.Org}}/workspaces">{{$.Org}}</a></li>
+<li><a href="/app/orgs/{{$.Org}}/workspaces/{{$.Workspace}}">{{$.Workspace}}</a></li>
+<li><a href="/app/orgs/{{$.Org}}/workspaces/{{$.Workspace}}/runs">Runs</a></li>
+<li><span aria-current="page">{{.ID}}</span></li>
+</ol></nav>
+{{template "wstabs" $}}
+{{/* The order of ui-layout.md §4.6: status, what to do next, approvals,
+the phases, then the details. */}}
+<h1>Run {{.ID}} <span class="status status-{{.Status}}">{{.StatusLabel}}</span></h1>
+
+{{with $.Controls}}
+{{if .HasNextSteps}}
+<section class="next">
+<h2>Next steps</h2>
+{{if .Paused}}<p>Approving and confirming runs are paused during maintenance. Try again once it is over.</p>{{end}}
+{{if or .CanApprove .CanConfirm}}
+<p class="note">The plan output is produced by the configuration's own code, so a malicious configuration can make it differ from the real changes. Approve or confirm only after the configuration with SHA-256 <code>{{.ConfigSHA256}}</code> has been reviewed.</p>
+{{end}}
+{{if .CanApprove}}
+<form method="post" action="/app/runs/{{$.Run.ID}}/approve">
+<input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+<label>Comment (optional)<br><textarea name="comment" maxlength="1024" rows="2"></textarea></label>
+<p><button type="submit">Approve</button> <button type="submit" class="danger" formaction="/app/runs/{{$.Run.ID}}/reject">Reject (discards the run)</button></p>
+</form>
+{{else if .Reason}}<p>{{.Reason}}</p>
+{{end}}
+{{if .CanConfirm}}
+<form method="post" action="/app/runs/{{$.Run.ID}}/confirm">
+<input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+<p><button type="submit">Confirm and apply</button></p>
+</form>
+{{end}}
+{{if .CanDiscard}}
+<form method="post" action="/app/runs/{{$.Run.ID}}/discard">
+<input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+<p><button type="submit" class="danger">Discard</button></p>
+</form>
+{{end}}
+{{if eq .CLI "saved"}}<p>Apply a saved plan from the CLI with <code>terraform apply &lt;plan file&gt;</code>.</p>
+{{else if eq .CLI "confirm"}}<p>Confirm or discard this run from the CLI, in <code>terraform apply</code>.</p>
+{{else if eq .CLI "page"}}<p>Someone with the write role on this workspace confirms or discards this run on this page.</p>{{end}}
+</section>
+{{end}}
+
+{{with .Approval}}
+<h2>Approvals</h2>
+<p>This run needs {{.Required}} approval(s) from members of the team <strong>{{.ApproverTeam}}</strong> ({{.Approved}} so far).</p>
+{{if .Decisions}}<ul>
+{{range .Decisions}}<li>{{.Who}}: {{if eq .Decision "approve"}}approved{{else}}rejected{{end}} ({{ago .At}}){{if .Comment}} — {{.Comment}}{{end}}</li>
+{{end}}</ul>{{end}}
+{{end}}
+{{end}}
+
+<div class="phases">
+<section>
+<h2>plan</h2>
+<p>Status: <code>{{.PlanStatus}}</code></p>
+<p>Changes: {{.ChangesText}}</p>
+{{if ne .PlanStatus "pending"}}<p><a href="/app/runs/{{.ID}}/plan/log">plan log</a></p>{{end}}
+</section>
+<section>
+<h2>apply</h2>
+<p>Status: <code>{{.ApplyStatus}}</code></p>
+{{if ne .ApplyStatus "pending"}}<p><a href="/app/runs/{{.ID}}/apply/log">apply log</a></p>{{end}}
+</section>
+</div>
+
+<h2>Details</h2>
+<table>
+<tbody>
+<tr><th>Type</th><td>{{.Kind}}{{if .AutoApply}} (auto-apply){{end}}</td></tr>
+<tr><th>Message</th><td>{{.Message}}</td></tr>
+<tr><th>Created</th><td>{{ago .CreatedAt}} by {{.Creator}}</td></tr>
+{{if .FinishedAt}}<tr><th>Finished</th><td>{{ago .FinishedAt}}</td></tr>{{end}}
+<tr><th>Terraform</th><td>{{.TerraformVersion}}</td></tr>
+{{if .TargetAddrs}}<tr><th>Targets (-target)</th><td>{{range .TargetAddrs}}<code>{{.}}</code> {{end}}</td></tr>{{end}}
+{{if .ReplaceAddrs}}<tr><th>Replace (-replace)</th><td>{{range .ReplaceAddrs}}<code>{{.}}</code> {{end}}</td></tr>{{end}}
+{{with $.Controls}}<tr><th>Configuration</th><td><code>{{.ConfigVersionID}}</code><br>SHA-256 <code>{{.ConfigSHA256}}</code></td></tr>{{end}}
+<tr><th>Status (API value)</th><td><code>{{.Status}}</code></td></tr>
+</tbody>
+</table>
+
+{{with $.GitHub}}
+<h2>GitHub</h2>
+<table>
+<tbody>
+<tr><th>Repository</th><td>{{.Repo}}</td></tr>
+<tr><th>Branch</th><td>{{.Branch}}</td></tr>
+<tr><th>Commit</th><td><a href="{{.CommitURL}}"><code>{{.SHA}}</code></a></td></tr>
+{{if .PR}}<tr><th>Pull request</th><td><a href="{{.PRURL}}">#{{.PR}}</a></td></tr>{{end}}
+{{if .Sender}}<tr><th>{{if .PR}}Pull request author{{else}}Pushed by{{end}}</th><td>{{.Sender}}</td></tr>{{end}}
+{{if .Forced}}<tr><th>Warning</th><td>This commit reached the branch by a force push.</td></tr>{{end}}
+{{if .FromUI}}<tr><th>Started</th><td>In the statecairn UI, on the latest push to the branch. This is a separate run from the push's own{{with .PushRunID}} (<a href="/app/runs/{{.}}">{{.}}</a>){{end}}.</td></tr>{{end}}
+{{if .Drift}}<tr><th>Started</th><td>By the workspace's drift check, on the latest push to the branch: a plan only, which never applies. This is a separate run from the push's own{{with .PushRunID}} (<a href="/app/runs/{{.}}">{{.}}</a>){{end}}.</td></tr>{{end}}
+</tbody>
+</table>
+{{if and (not $.Run.PlanOnly) (eq $.Run.Status "errored")}}<p class="note">To try again, start a run on the latest push to the branch from the <a href="/app/orgs/{{$.Org}}/workspaces/{{$.Workspace}}#start">workspace's overview</a>.</p>{{end}}
+{{end}}
+{{end}}
+{{end}}

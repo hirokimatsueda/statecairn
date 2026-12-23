@@ -1,0 +1,79 @@
+# NetworkPolicy。CNI がポリシーを強制しなければ
+# 効かない（EKS では VPC CNI のネットワークポリシー機能を有効にする）。
+#
+# ランナー: 内向きはすべて拒否。外向きは DNS、ランナー API、Pod Identity
+# エージェント、インターネットの 443 番だけ。プライベートアドレスと
+# リンクローカル（IMDS の 169.254.169.254 を含む）は拒否する。
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: runner-egress
+  namespace: statecairn-runners
+spec:
+  podSelector: {}
+  policyTypes: ["Ingress", "Egress"]
+  ingress: []
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: statecairn
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: statecairn-api
+      ports:
+        - {protocol: TCP, port: 8443}
+    # Pod Identity エージェント（EKS ユーザーガイド）。
+    - to:
+        - ipBlock:
+            cidr: 169.254.170.23/32
+      ports:
+        - {protocol: TCP, port: 80}
+    # プロバイダ、モジュール、terraform 本体、AWS API。
+    # 除外は RFC 1918 のプライベートアドレス、リンクローカル、共有アドレス
+    # 空間（100.64.0.0/10。EKS のカスタムネットワークでよく使う）。
+    # VPC・Pod・Service の CIDR がこれらの外にあれば、
+    # オーバーレイで except に足す（運用手順書 kubernetes.md §3）。
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 169.254.0.0/16
+              - 100.64.0.0/10
+      ports:
+        - {protocol: TCP, port: 443}
+---
+# API: CLI 用（8080）はどこからでも（ALB）、ランナー API（8443）はランナーの
+# namespace からだけ。
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: api-ingress
+  namespace: statecairn
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: statecairn-api
+  policyTypes: ["Ingress"]
+  ingress:
+    - ports:
+        - {protocol: TCP, port: 8080}
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: statecairn-runners
+      ports:
+        - {protocol: TCP, port: 8443}

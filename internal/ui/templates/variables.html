@@ -1,0 +1,26 @@
+{{define "content"}}
+<nav class="crumbs" aria-label="Breadcrumb"><ol>
+<li><a href="/app/">Home</a></li>
+<li><a href="/app/orgs/{{.Org}}/workspaces">{{.Org}}</a></li>
+<li><a href="/app/orgs/{{.Org}}/workspaces/{{.Workspace}}">{{.Workspace}}</a></li>
+<li><span aria-current="page">Variables</span></li>
+</ol></nav>
+{{template "wstabs" .}}
+<h1>Variables in {{.Workspace}}</h1>
+<p>Create and change variables with the API (Workspace Variables API). Nobody can read sensitive values.</p>
+{{if .Variables}}
+<table>
+<thead><tr><th>Key</th><th>Category</th><th>Value</th><th>Description</th></tr></thead>
+<tbody>
+{{range .Variables}}<tr>
+<td><code>{{.Key}}</code></td>
+<td>{{if eq .Category "env"}}Environment{{else}}Terraform{{end}}{{if and .HCL (eq .Category "terraform")}} (HCL){{end}}</td>
+<td>{{if .Sensitive}}<span class="muted">Sensitive (write-only)</span>{{else if not .Shown}}<span class="muted">Cannot be shown (the secrets key is not configured)</span>{{else if .Folded}}<details><summary><code>{{.Preview}}…</code></summary><pre>{{.Value}}</pre></details>{{else}}<code>{{.Value}}</code>{{end}}</td>
+<td>{{.Description}}</td>
+</tr>
+{{end}}</tbody>
+</table>
+{{else}}
+<p>No variables.</p>
+{{end}}
+{{end}}

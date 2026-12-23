@@ -1,0 +1,30 @@
+# kind の検証環境に、GitHub でのログインを足すオーバーレイ（
+# README §8）。webhook は使わない（kind には届かない。§7）。
+#
+#   kubectl --context kind-statecairn apply -k .
+#
+# 用意するもの（どちらもコミットしない）:
+#   - Secret statecairn-github（namespace statecairn。キー client-secret と
+#     private-key.pem）。秘密のファイルなので、運用者が自分で kubectl create secret
+#     で作る（README §8）
+#   - local/github.env: STATECAIRN_GITHUB_CLIENT_ID と STATECAIRN_GITHUB_ALLOWED_ORGS
+#     の2行（秘密ではない）
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../overlay
+
+generatorOptions:
+  disableNameSuffixHash: true
+
+configMapGenerator:
+  - name: statecairn-config
+    namespace: statecairn
+    behavior: merge
+    envs: [local/github.env]
+    literals:
+      - STATECAIRN_GITHUB_CLIENT_SECRET_FILE=/etc/statecairn/github/client-secret
+      - STATECAIRN_GITHUB_PRIVATE_KEY_FILE=/etc/statecairn/github/private-key.pem
+
+patches:
+  - path: api-github.yaml

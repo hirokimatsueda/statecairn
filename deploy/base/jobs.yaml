@@ -1,0 +1,69 @@
+# デプロイのたびに走らせる Job（kubernetes.md §7）。Job は
+# 作り直せないので、デプロイの前に消すか、オーバーレイで名前に版を付ける
+# （docs/operations/kubernetes.md）。
+#
+# migrate はマイグレーション用のロール（statecairn-database の
+# migrate-url）、sync-tool-versions は版の登録用のロール（toolsync-url）
+# でつなぐ。アプリのロールでは版を
+# 登録できない。
+# sync-tool-versions は配布元（またはミラー）へ HTTPS で出る。
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: statecairn-migrate
+  namespace: statecairn
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: migrate
+          image: registry.example.com/statecairn-api@sha256:0000000000000000000000000000000000000000000000000000000000000000
+          args: ["migrate"]
+          env:
+            - name: STATECAIRN_DATABASE_URL
+              valueFrom:
+                secretKeyRef: {name: statecairn-database, key: migrate-url}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: statecairn-sync-tool-versions
+  namespace: statecairn
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: sync
+          image: registry.example.com/statecairn-api@sha256:0000000000000000000000000000000000000000000000000000000000000000
+          args: ["sync-tool-versions"]
+          env:
+            - name: STATECAIRN_DATABASE_URL
+              valueFrom:
+                secretKeyRef: {name: statecairn-database, key: toolsync-url}
+            - name: STATECAIRN_TERRAFORM_VERSIONS
+              valueFrom:
+                configMapKeyRef: {name: statecairn-config, key: STATECAIRN_TERRAFORM_VERSIONS}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}

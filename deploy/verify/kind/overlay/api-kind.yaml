@@ -1,0 +1,84 @@
+# kind の検証環境の API。
+#
+# - CLI 用の API（8080）も TLS を話し（STATECAIRN_TLS_CERT_FILE は local/config.env）、
+#   NodePort 30443 から手元の 127.0.0.1:<HOST_PORT> に出す（../cluster.yaml）。
+# - EKS Pod Identity の代わりに、同じ Pod の credbridge が 127.0.0.1:2773 で
+#   一時的な認証情報を返す。認証情報の Secret（statecairn-kind-aws）は
+#   ../refresh-credentials.sh が作る。まだなくても Pod は起動する（optional）。
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: statecairn-api
+  namespace: statecairn
+spec:
+  template:
+    spec:
+      containers:
+        - name: api
+          env:
+            - name: AWS_CONTAINER_CREDENTIALS_FULL_URI
+              value: http://127.0.0.1:2773/v1/credentials
+            - name: AWS_CONTAINER_AUTHORIZATION_TOKEN_FILE
+              value: /var/run/statecairn-kind/token/token
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+              scheme: HTTPS
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+              scheme: HTTPS
+          volumeMounts:
+            - name: api-tls
+              mountPath: /etc/statecairn/api-tls
+              readOnly: true
+            - name: credbridge-token
+              mountPath: /var/run/statecairn-kind/token
+              readOnly: true
+        - name: credbridge
+          image: credbridge-image-from-kind-images
+          args:
+            - -listen=127.0.0.1:2773
+            - -credentials=/var/run/statecairn-kind/aws/credentials.json
+            - -token=/var/run/statecairn-kind/token/token
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests: {cpu: 10m, memory: 16Mi}
+            limits: {cpu: 100m, memory: 64Mi}
+          volumeMounts:
+            - name: credbridge-token
+              mountPath: /var/run/statecairn-kind/token
+              readOnly: true
+            - name: kind-aws
+              mountPath: /var/run/statecairn-kind/aws
+              readOnly: true
+      volumes:
+        - name: api-tls
+          secret:
+            secretName: statecairn-api-tls
+        - name: credbridge-token
+          secret:
+            secretName: statecairn-credbridge-token
+        - name: kind-aws
+          secret:
+            secretName: statecairn-kind-aws
+            optional: true
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: statecairn
+  namespace: statecairn
+spec:
+  type: NodePort
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+      nodePort: 30443

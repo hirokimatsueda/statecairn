@@ -1,0 +1,6 @@
+GET /.well-known/terraform.json -> 200
+  auth=token accept=application%2Fjson body=0B
+GET /api/v2/ping -> 204
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /api/v2/organizations/missing-org/entitlement-set -> 404
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B

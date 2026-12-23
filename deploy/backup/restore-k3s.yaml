@@ -1,0 +1,115 @@
+# k3s の DB をバックアップから戻すジョブ。
+# 作業のときだけ使い、終わったら消す。手順は docs/operations/db-restore.md §3。
+#
+#   1. API を止め、空の DB を用意する（§4.2 の手順 1、2）。
+#   2. Terraform で db_restore = true にして apply し、出力 restore.role_arn を
+#      下の <role_arn> に書く。<key> に戻すバックアップのキー
+#      （db/<日時>-dbb-<ID>.dump）を書く。イメージの 2 か所を、動いている API と
+#      Postgres のダイジェストに書き換える。
+#   3. kubectl apply -f restore-k3s.yaml。終わったら kubectl -n statecairn logs
+#      job/statecairn-restore --all-containers で結果を見る。
+#   4. kubectl delete -f restore-k3s.yaml と、db_restore を false に戻した apply。
+#
+# - init コンテナの restore-db-fetch がバックアップを取り出して開き、平文の
+#   写しを emptyDir に書く。ジョブを消すと、写しも消える。
+# - 本体のコンテナの pg_restore が、DB の所有者 statecairn_migrate で空の DB に
+#   戻す。パスワードは libpq の環境変数で渡し、引数に出さない。ロールは写しに
+#   含まれないので、戻す先の Postgres に init.sh のロールがあること（§4.1）。
+# - AWS の資格情報は web identity。戻す用のロールは、db-backup の種類の復号と
+#   バックアップ用バケットの一覧と読みしかできない。API のロールは使わない。
+# - 訓練（§6）で一時的な Postgres に戻すときは、PGHOST を書き換える。
+# - namespace は Terraform の api_namespace（既定 statecairn）。変えた場合は
+#   書き換える（ロールはその namespace の ServiceAccount にだけ対応づけてある）。
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: statecairn-restore
+  namespace: statecairn
+automountServiceAccountToken: false
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: statecairn-restore
+  namespace: statecairn
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 3600
+  template:
+    metadata:
+      labels:
+        # NetworkPolicy backup-egress（deploy/k3s/backup.yaml）が、外向きを
+        # Postgres、DNS、公開の 443 に限る。
+        app.kubernetes.io/name: statecairn-restore
+    spec:
+      serviceAccountName: statecairn-restore
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile: {type: RuntimeDefault}
+      initContainers:
+        - name: fetch
+          image: registry.example.com/statecairn-api@sha256:0000000000000000000000000000000000000000000000000000000000000000
+          args: ["restore-db-fetch", "-key", "<key>", "-file", "/work/statecairn.dump"]
+          env:
+            # 暗号文と平文の写しを、同時にメモリに載せる。
+            - {name: GOMEMLIMIT, value: "600MiB"}
+            - name: STATECAIRN_AWS_REGION
+              valueFrom:
+                configMapKeyRef: {name: statecairn-config, key: STATECAIRN_AWS_REGION}
+            - name: STATECAIRN_STATE_KMS_KEY_ID
+              valueFrom:
+                configMapKeyRef: {name: statecairn-config, key: STATECAIRN_STATE_KMS_KEY_ID}
+            - name: STATECAIRN_BACKUP_BUCKET
+              valueFrom:
+                configMapKeyRef: {name: statecairn-config, key: STATECAIRN_BACKUP_BUCKET}
+            - {name: AWS_ROLE_ARN, value: "<role_arn>"}
+            - {name: AWS_WEB_IDENTITY_TOKEN_FILE, value: /var/run/secrets/statecairn-aws/token}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: 500m, memory: 768Mi}
+          volumeMounts:
+            - {name: work, mountPath: /work}
+            - {name: aws-token, mountPath: /var/run/secrets/statecairn-aws, readOnly: true}
+      containers:
+        - name: restore
+          image: postgres@sha256:0000000000000000000000000000000000000000000000000000000000000000
+          # 1 つのトランザクションで戻し、途中で失敗したら何も残さない。
+          command: ["pg_restore", "--no-password", "--exit-on-error", "--single-transaction", "--dbname=statecairn", "/work/statecairn.dump"]
+          env:
+            - {name: PGHOST, value: postgres.statecairn-db.svc}
+            - {name: PGPORT, value: "5432"}
+            - {name: PGUSER, value: statecairn_migrate}
+            - {name: PGSSLMODE, value: disable}
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef: {name: statecairn-database, key: migrate-password}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+          resources:
+            requests: {cpu: 100m, memory: 64Mi}
+            limits: {cpu: "1", memory: 512Mi}
+          volumeMounts:
+            - {name: work, mountPath: /work, readOnly: true}
+      volumes:
+        - name: work
+          emptyDir:
+            sizeLimit: 512Mi
+        - name: aws-token
+          projected:
+            sources:
+              - serviceAccountToken:
+                  audience: sts.amazonaws.com
+                  expirationSeconds: 3600
+                  path: token

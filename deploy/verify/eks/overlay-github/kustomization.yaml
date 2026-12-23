@@ -1,0 +1,35 @@
+# EKS 検証環境のGitHub App の確認。
+# 1回目のオーバーレイ（..）に、GitHub App の設定と、webhook だけを
+# 公開する ALB の Ingress を足す。環境ごとの値と秘密は prepare.sh が
+# local/ に作る（コミットしない）。このファイルは書き換えずに使う。
+#
+#   ./prepare.sh <webhook のホスト名> <GitHub App の Client ID> <許す Organization（login:id）>
+#   kubectl apply -k .
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../overlay
+  - local/webhook-ingress.yaml
+
+generatorOptions:
+  disableNameSuffixHash: true
+
+configMapGenerator:
+  # STATECAIRN_GITHUB_*（サインインと webhook。運用手順書 github-app.md）。
+  - name: statecairn-config
+    namespace: statecairn
+    behavior: merge
+    envs: [local/github.env]
+
+secretGenerator:
+  # ファイルとしてマウントする。中身は運用者が
+  # local/ に置く（prepare.sh は中身を読まない）。
+  - name: statecairn-github
+    namespace: statecairn
+    files:
+      - client-secret=local/client-secret
+      - private-key.pem=local/private-key.pem
+      - webhook-secret=local/webhook-secret
+
+patches:
+  - path: api-github.yaml

@@ -1,0 +1,47 @@
+name: images
+
+# API とランナーのイメージ（amd64 と arm64 で 1 つのダイジェスト）が
+# Dockerfile からビルドできることを確かめる。push はしない。statecairn は
+# イメージを配布せず、利用者が deploy/release/build.sh で各自ビルドする
+# （docs/legal/image-licenses.md §1）。同じコミットからは、手元で作っても
+# 同じダイジェストになる。
+# 対象は、Dockerfile、ビルドのスクリプト、このファイルを変える PR。
+on:
+  pull_request:
+    paths:
+      - "Dockerfile"
+      - ".dockerignore"
+      - "deploy/release/**"
+      - ".github/workflows/images.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      # 手元で同じコミット（PR では GitHub が作るマージのコミット。
+      # git fetch origin pull/<番号>/merge で取れる）をビルドし、
+      # ダイジェストを比べられるように、コミットと一緒に書く。
+      - name: Build (no push)
+        env:
+          SOURCE_URL: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          # build.sh の失敗を tail の終了コードで隠さない。
+          set -o pipefail
+          {
+            echo "## イメージ（push しない）"
+            echo
+            echo "コミット \`$GITHUB_SHA\`"
+            echo
+          } >> "$GITHUB_STEP_SUMMARY"
+          for t in api runner; do
+            digest=$(deploy/release/build.sh "$t" "$GITHUB_SHA" oci "$RUNNER_TEMP/$t.tar" | tail -n 1)
+            echo "- $t \`$digest\`" >> "$GITHUB_STEP_SUMMARY"
+          done

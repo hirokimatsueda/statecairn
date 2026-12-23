@@ -1,0 +1,43 @@
+{{define "content"}}
+<nav class="crumbs" aria-label="Breadcrumb"><ol>
+<li><a href="/app/">Home</a></li>
+<li><span aria-current="page">API tokens</span></li>
+</ol></nav>
+<h1>API tokens</h1>
+{{with .Tokens}}
+{{if .FromCLI}}<p class="note">Opened from terraform login. Create a token, then paste the value shown into your terminal.</p>{{end}}
+{{if .ErrorMessage}}<p class="error">{{.ErrorMessage}}</p>{{end}}
+{{if .NewToken}}
+<section class="new-token">
+<h2>Your new token</h2>
+<p>Copy it now. It will not be shown again.</p>
+<input type="text" readonly value="{{.NewToken}}" aria-label="Your new token" size="60">
+</section>
+{{end}}
+<section>
+<h2>Create a token</h2>
+<form method="post" action="/app/settings/tokens">
+<input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+{{if .FromCLI}}<input type="hidden" name="source" value="terraform-login">{{end}}
+<p><label>Description (optional, up to 100 characters) <input type="text" name="description" maxlength="100"></label></p>
+<p><label>Expires in <select name="days">{{$d := .DefaultDays}}{{range .Days}}<option value="{{.}}"{{if eq . $d}} selected{{end}}>{{.}} days</option>{{end}}</select></label></p>
+<p><button type="submit">Create</button></p>
+</form>
+</section>
+<section>
+<h2>Your tokens</h2>
+{{if .Tokens}}
+<table>
+<thead><tr><th>Description</th><th>Created</th><th>Expires</th><th>Last used</th><th>Status</th><th></th></tr></thead>
+<tbody>
+{{range .Tokens}}<tr>
+<td>{{.Description}}</td><td>{{.Created}}</td><td>{{.Expires}}</td><td>{{.LastUse}}</td><td>{{.Status}}</td>
+<td>{{if eq .Status "Active"}}<form method="post" action="/app/settings/tokens/revoke"><input type="hidden" name="csrf_token" value="{{$.CSRFToken}}"><input type="hidden" name="token_id" value="{{.ID}}"><button type="submit" class="danger">Revoke</button></form>{{end}}</td>
+</tr>{{end}}
+</tbody>
+</table>
+<form method="post" action="/app/settings/tokens/revoke-all"><input type="hidden" name="csrf_token" value="{{$.CSRFToken}}"><button type="submit" class="danger">Revoke all active tokens</button></form>
+{{else}}<p>You have no tokens yet.</p>{{end}}
+</section>
+{{end}}
+{{end}}

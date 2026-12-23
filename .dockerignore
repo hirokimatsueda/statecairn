@@ -1,0 +1,11 @@
+# Only what the build needs goes into the build context.
+*
+!go.mod
+!go.sum
+!cmd/
+!internal/
+!migrations/
+# credbridge, for the kind verification environment only
+# (deploy/verify/kind/credbridge/Dockerfile; the statecairn images copy
+# only cmd/, internal/ and migrations/).
+!deploy/verify/kind/credbridge/

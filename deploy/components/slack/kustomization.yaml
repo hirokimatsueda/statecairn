@@ -1,0 +1,23 @@
+# Slack への通知（運用手順書 docs/operations/notifications.md）。オーバーレイの components: に足す。
+#
+# 用意するもの（コミットしない）:
+#   - Secret statecairn-slack（namespace statecairn。キー webhooks.json）:
+#     宛先の名前から Incoming Webhook の URL への JSON。URL は秘密を含むので、
+#     運用者が kubectl create secret で作る
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+# statecairn-config の名前を変えない（deploy/rewrap などが名前で参照する）。
+# 当てるオーバーレイが指定していなくても同じになるように、ここでも指定する。
+generatorOptions:
+  disableNameSuffixHash: true
+
+configMapGenerator:
+  - name: statecairn-config
+    namespace: statecairn
+    behavior: merge
+    literals:
+      - STATECAIRN_SLACK_WEBHOOKS_FILE=/etc/statecairn/slack/webhooks.json
+
+patches:
+  - path: api-slack.yaml

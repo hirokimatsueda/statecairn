@@ -1,0 +1,69 @@
+name: go-cache
+
+# PR の CI（ci.yml）が読む Go のビルドキャッシュを、main で作る。
+# PR のワークフローは、ほかの PR のキャッシュは読めず、ベースの
+# ブランチ（main）のキャッシュだけを読める。CI は main への push では動かない
+# ので、マージのたびにここで ci.yml と同じものをコンパイルして（テストは
+# 流さない）保存する。PR の CI はキャッシュを読むだけで、書かない。
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
+      - "LICENSE"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# 続けてマージしたときは、最後のものだけを作る。
+concurrency:
+  group: go-cache
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Select Go toolchain from go.mod
+        run: |
+          want="$(sed -n 's/^toolchain //p' go.mod)"
+          test -n "$want"
+          echo "GOTOOLCHAIN=$want" >> "$GITHUB_ENV"
+          echo "WANT_GO=$want" >> "$GITHUB_ENV"
+
+      - name: Check Go version
+        run: |
+          go version
+          test "$(go env GOVERSION)" = "$WANT_GO"
+
+      # ci.yml の check と compat のジョブがコンパイルするもの。-run '^$' で
+      # テストのバイナリを作るだけにする。
+      - name: Build
+        run: |
+          go vet ./...
+          go vet -tags compat ./...
+          go vet -tags awsint ./internal/awsapi/
+          go vet -tags kind ./internal/runs/kubeexec/
+          go vet -tags compat,tfmodules ./internal/compattest/
+          go tool -modfile=tools/go.mod staticcheck ./...
+          go tool -modfile=tools/go.mod staticcheck -tags compat ./...
+          go tool -modfile=tools/go.mod staticcheck -tags awsint ./internal/awsapi/
+          go tool -modfile=tools/go.mod staticcheck -tags kind ./internal/runs/kubeexec/
+          go tool -modfile=tools/go.mod staticcheck -tags compat,tfmodules ./internal/compattest/
+          go test -race -count=1 -run '^$' ./...
+          go test -tags compat -count=1 -run '^$' ./internal/compattest/
+
+      # キーの最後はコミット。PR は前方一致で、いちばん新しいものを読む。
+      - uses: actions/cache/save@v6.1.0
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/.cache/staticcheck
+          key: go-build-${{ runner.os }}-${{ env.WANT_GO }}-${{ hashFiles('go.sum', 'tools/go.sum') }}-${{ github.sha }}

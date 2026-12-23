@@ -1,0 +1,43 @@
+# kind の検証環境に、GitHub の webhook を足すオーバーレイ（
+# README §11）。overlay-github（GitHub でのログイン）に重ね、Cloudflare Tunnel（名前付き、
+# 設定ファイル）で /webhooks/github（と Project 用の App の /webhooks/github/apps/<名前>）だけを
+# インターネットから届くようにする。
+#
+#   ./prepare.sh <Tunnel の ID> <ホスト名>
+#   ../deploy.sh webhook
+#
+# 用意するもの（どれもコミットしない）:
+#   - overlay-github の用意（README §8）
+#   - Secret statecairn-cloudflared（namespace statecairn。キー credentials.json）:
+#     cloudflared tunnel create が作る認証情報のファイル。運用者が自分で作る（README §11）
+#   - local/: prepare.sh が作る（Tunnel の設定、webhook のシークレット、CA）
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../overlay-github
+  - cloudflared.yaml
+
+generatorOptions:
+  disableNameSuffixHash: true
+
+configMapGenerator:
+  - name: statecairn-config
+    namespace: statecairn
+    behavior: merge
+    literals:
+      - STATECAIRN_GITHUB_WEBHOOK_SECRET_FILE=/etc/statecairn/github-webhook/webhook-secret
+  # cloudflared の設定（ingress の規則。ホスト名が入るので local/ に置く）と、
+  # 転送先の API の証明書を確かめる CA。
+  - name: statecairn-cloudflared
+    namespace: statecairn
+    files:
+      - config.yml=local/config.yml
+      - ca.crt=local/ca.crt
+
+secretGenerator:
+  - name: statecairn-github-webhook
+    namespace: statecairn
+    files: [webhook-secret=local/webhook-secret]
+
+patches:
+  - path: api-webhook.yaml

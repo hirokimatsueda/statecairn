@@ -1,0 +1,22 @@
+GET /.well-known/terraform.json -> 200
+  auth=token accept=application%2Fjson body=0B
+GET /api/v2/ping -> 204
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /api/v2/organizations/example-org/entitlement-set -> 200
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /api/v2/organizations/example-org/workspaces/ws-remote -> 200
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /api/v2/workspaces/<ws-1>/current-state-version -> 404
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /.well-known/terraform.json -> 200
+  auth=token accept=application%2Fjson body=0B
+GET /api/v2/ping -> 204
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /api/v2/organizations/example-org/entitlement-set -> 200
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /api/v2/organizations/example-org/workspaces/ws-remote -> 200
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+POST /api/v2/workspaces/<ws-1>/configuration-versions -> 201
+  auth=token accept=application%2Fvnd.api%2Bjson content-type=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=121B
+PUT /capability/v1/<token> -> 422
+  auth=none accept=application%2Fjson%2C+%2A%2F%2A content-type=application%2Foctet-stream terraform-version=1.17.1 x-terraform-integration=cloud body=gzip

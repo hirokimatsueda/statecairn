@@ -1,0 +1,9 @@
+{{define "content"}}
+<h1>Sign in</h1>
+{{if .LoginEnabled}}
+<p>Sign in with your GitHub account.</p>
+<form method="post" action="/app/login/github"><input type="hidden" name="next" value="{{.Next}}"><button type="submit">Sign in with GitHub</button></form>
+{{else}}
+<p>Signing in with GitHub is not configured. Contact your operator.</p>
+{{end}}
+{{end}}

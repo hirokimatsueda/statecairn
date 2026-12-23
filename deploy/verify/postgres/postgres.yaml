@@ -1,0 +1,131 @@
+# 検証用の Postgres（RDS の代わり）。データは emptyDir
+# なので、Pod が消えると消える（その日のうちに壊す環境のため）。
+#
+# 初期化（init.sh）で のロールを作る:
+#   statecairn_app（NOLOGIN）、statecairn_migrate（DB の所有者。migrate 用）、
+#   statecairn_api（statecairn_app のメンバー。API 用）、statecairn_toolsync（NOLOGIN）、
+#   statecairn_tools（statecairn_toolsync のメンバー。sync-tool-versions 用。
+#  ）
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: statecairn-db
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-init
+  namespace: statecairn-db
+data:
+  init.sh: |
+    #!/bin/sh
+    set -eu
+    psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" \
+      -v migrate_pw="$MIGRATE_PASSWORD" -v app_pw="$APP_PASSWORD" -v toolsync_pw="$TOOLSYNC_PASSWORD" <<'SQL'
+    CREATE ROLE statecairn_app NOLOGIN;
+    CREATE ROLE statecairn_migrate LOGIN PASSWORD :'migrate_pw';
+    CREATE ROLE statecairn_api LOGIN PASSWORD :'app_pw' IN ROLE statecairn_app;
+    CREATE ROLE statecairn_toolsync NOLOGIN;
+    CREATE ROLE statecairn_tools LOGIN PASSWORD :'toolsync_pw' IN ROLE statecairn_toolsync;
+    CREATE DATABASE statecairn OWNER statecairn_migrate;
+    SQL
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+  namespace: statecairn-db
+spec:
+  serviceName: postgres
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: postgres
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: postgres
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        # 公式イメージの postgres ユーザー。
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: postgres
+          # ローカルのテストと同じイメージ（docs の手順と同じダイジェスト）。
+          image: postgres@sha256:eb63372c1e05c755f55fa30cbd07aecc443676fc6c0fa90b9002d01537841e1a
+          env:
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          envFrom:
+            - secretRef:
+                name: postgres
+          ports:
+            - name: postgres
+              containerPort: 5432
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "postgres"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: ["ALL"]}
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {cpu: "1", memory: 1Gi}
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+            - name: run
+              mountPath: /var/run/postgresql
+            - name: init
+              mountPath: /docker-entrypoint-initdb.d
+              readOnly: true
+      volumes:
+        - name: data
+          emptyDir: {}
+        - name: run
+          emptyDir: {}
+        - name: init
+          configMap:
+            name: postgres-init
+            defaultMode: 0555
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: statecairn-db
+spec:
+  selector:
+    app.kubernetes.io/name: postgres
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: postgres
+---
+# API の namespace からだけ受ける。ランナーからは届かない（ランナーの外向きは
+# プライベートアドレスを拒否しているので二重）。
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: postgres-ingress
+  namespace: statecairn-db
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: postgres
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: statecairn
+      ports:
+        - {protocol: TCP, port: 5432}

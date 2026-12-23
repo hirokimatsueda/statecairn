@@ -1,0 +1,26 @@
+# GitHub App の秘密を API にファイルとしてマウントする（
+# API の ServiceAccount に Secret の読み取り権限は与えない）。
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: statecairn-api
+  namespace: statecairn
+spec:
+  template:
+    spec:
+      # Secret のボリュームのファイルは root の所有になるので、0400 では
+      # UID 65532 の API が読めない（2026-12-02 の EKS 検証で permission
+      # denied）。所有グループを API のグループにして、グループだけに読ませる。
+      securityContext:
+        fsGroup: 65532
+      containers:
+        - name: api
+          volumeMounts:
+            - name: github
+              mountPath: /etc/statecairn/github
+              readOnly: true
+      volumes:
+        - name: github
+          secret:
+            secretName: statecairn-github
+            defaultMode: 0440

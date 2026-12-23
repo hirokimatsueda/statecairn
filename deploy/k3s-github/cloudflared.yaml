@@ -1,0 +1,67 @@
+# Cloudflare Tunnel の cloudflared。設定
+# （local/config.yml。prepare.sh が作る）の ingress の規則で、/webhooks/github
+# と /webhooks/github/apps/<名前>（Project 用の App）
+# だけを API（Service statecairn の 8080、TLS）に転送し、ほかは 404 にする。
+# 転送先の証明書は k3s のオーバーレイの CA で確かめる。外向きの通信は
+# networkpolicy.yaml で絞る。
+#
+# イメージは docs/dependencies.md でダイジェストを固定したもの。
+# deploy/verify/kind/overlay-webhook/cloudflared.yaml と同じ版にする。
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: statecairn-cloudflared
+  namespace: statecairn
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: statecairn-cloudflared
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: statecairn-cloudflared
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: cloudflared
+          image: cloudflare/cloudflared@sha256:cfe98613e211b393c5dd7dfd7adc4d302a16d87d7601b5f193edf343cc1e0254
+          args:
+            - tunnel
+            - --no-autoupdate
+            - --config=/etc/cloudflared/config/config.yml
+            - --metrics=0.0.0.0:2000
+            - run
+          livenessProbe:
+            httpGet:
+              path: /ready
+              port: 2000
+            initialDelaySeconds: 10
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {cpu: 500m, memory: 256Mi}
+          volumeMounts:
+            - name: config
+              mountPath: /etc/cloudflared/config
+              readOnly: true
+            - name: credentials
+              mountPath: /etc/cloudflared/credentials
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: statecairn-cloudflared
+        - name: credentials
+          secret:
+            secretName: statecairn-cloudflared

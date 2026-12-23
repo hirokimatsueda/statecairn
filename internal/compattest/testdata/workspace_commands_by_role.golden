@@ -1,0 +1,86 @@
+GET /.well-known/terraform.json -> 200
+  auth=token accept=application%2Fjson body=0B
+GET /api/v2/ping -> 204
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /api/v2/organizations/example-org/entitlement-set -> 200
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /api/v2/organizations/example-org/projects?filter%5Bnames%5D=Default+Project -> 200
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /api/v2/organizations/example-org/workspaces?TagBindings=%7B+env+dev%7D&TagBindings=%7B+team+%7D&filter%5Bproject%5D%5Bid%5D=<prj-1>&filter%5Btagged%5D%5B0%5D%5Bkey%5D=env&filter%5Btagged%5D%5B0%5D%5Bvalue%5D=dev&filter%5Btagged%5D%5B1%5D%5Bkey%5D=team&filter%5Btagged%5D%5B1%5D%5Bvalue%5D= -> 200
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /api/v2/organizations/example-org/workspaces/ws-a -> 200
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /api/v2/organizations/example-org/projects?filter%5Bnames%5D=Default+Project -> 200
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /api/v2/workspaces/<ws-1>/tag-bindings -> 200
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /api/v2/workspaces/<ws-1>/current-state-version -> 404
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /.well-known/terraform.json -> 200
+  auth=token accept=application%2Fjson body=0B
+GET /api/v2/ping -> 204
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /api/v2/organizations/example-org/entitlement-set -> 200
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /api/v2/organizations/example-org/projects?filter%5Bnames%5D=Default+Project -> 200
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /api/v2/organizations/example-org/workspaces?TagBindings=%7B+env+dev%7D&TagBindings=%7B+team+%7D&filter%5Bproject%5D%5Bid%5D=<prj-1>&filter%5Btagged%5D%5B0%5D%5Bkey%5D=env&filter%5Btagged%5D%5B0%5D%5Bvalue%5D=dev&filter%5Btagged%5D%5B1%5D%5Bkey%5D=team&filter%5Btagged%5D%5B1%5D%5Bvalue%5D= -> 200
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /api/v2/organizations/example-org/workspaces/ws-m -> 404
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /api/v2/organizations/example-org/projects?filter%5Bnames%5D=Default+Project -> 200
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+POST /api/v2/organizations/example-org/workspaces -> 201
+  auth=token accept=application%2Fvnd.api%2Bjson content-type=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=288B
+PATCH /api/v2/workspaces/<ws-2> -> 200
+  auth=token accept=application%2Fvnd.api%2Bjson content-type=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=75B
+GET /api/v2/workspaces/<ws-2>/tag-bindings -> 200
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /.well-known/terraform.json -> 200
+  auth=token accept=application%2Fjson body=0B
+GET /api/v2/ping -> 204
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /api/v2/organizations/example-org/entitlement-set -> 200
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /api/v2/organizations/example-org/projects?filter%5Bnames%5D=Default+Project -> 200
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /api/v2/organizations/example-org/workspaces?TagBindings=%7B+env+dev%7D&TagBindings=%7B+team+%7D&filter%5Bproject%5D%5Bid%5D=<prj-1>&filter%5Btagged%5D%5B0%5D%5Bkey%5D=env&filter%5Btagged%5D%5B0%5D%5Bvalue%5D=dev&filter%5Btagged%5D%5B1%5D%5Bkey%5D=team&filter%5Btagged%5D%5B1%5D%5Bvalue%5D= -> 200
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /.well-known/terraform.json -> 200
+  auth=token accept=application%2Fjson body=0B
+GET /api/v2/ping -> 204
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /api/v2/organizations/example-org/entitlement-set -> 200
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /api/v2/organizations/example-org/projects?filter%5Bnames%5D=Default+Project -> 200
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /api/v2/organizations/example-org/workspaces?TagBindings=%7B+env+dev%7D&TagBindings=%7B+team+%7D&filter%5Bproject%5D%5Bid%5D=<prj-1>&filter%5Btagged%5D%5B0%5D%5Bkey%5D=env&filter%5Btagged%5D%5B0%5D%5Bvalue%5D=dev&filter%5Btagged%5D%5B1%5D%5Bkey%5D=team&filter%5Btagged%5D%5B1%5D%5Bvalue%5D= -> 200
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /api/v2/organizations/example-org/workspaces/ws-m -> 200
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /api/v2/organizations/example-org/projects?filter%5Bnames%5D=Default+Project -> 200
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /api/v2/workspaces/<ws-2>/tag-bindings -> 200
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /api/v2/workspaces/<ws-2>/current-state-version -> 404
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /api/v2/organizations/example-org/workspaces/ws-m -> 200
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+POST /api/v2/organizations/example-org/workspaces/ws-m/actions/safe-delete -> 403
+  auth=token accept=application%2Fvnd.api%2Bjson content-type=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /.well-known/terraform.json -> 200
+  auth=token accept=application%2Fjson body=0B
+GET /api/v2/ping -> 204
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /api/v2/organizations/example-org/entitlement-set -> 200
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /api/v2/organizations/example-org/projects?filter%5Bnames%5D=Default+Project -> 200
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /api/v2/organizations/example-org/workspaces?TagBindings=%7B+env+dev%7D&TagBindings=%7B+team+%7D&filter%5Bproject%5D%5Bid%5D=<prj-1>&filter%5Btagged%5D%5B0%5D%5Bkey%5D=env&filter%5Btagged%5D%5B0%5D%5Bvalue%5D=dev&filter%5Btagged%5D%5B1%5D%5Bkey%5D=team&filter%5Btagged%5D%5B1%5D%5Bvalue%5D= -> 200
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /api/v2/organizations/example-org/workspaces/ws-r -> 404
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /api/v2/organizations/example-org/projects?filter%5Bnames%5D=Default+Project -> 200
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+POST /api/v2/organizations/example-org/workspaces -> 403
+  auth=token accept=application%2Fvnd.api%2Bjson content-type=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=288B

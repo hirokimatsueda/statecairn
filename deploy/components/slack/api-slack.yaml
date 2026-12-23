@@ -1,0 +1,26 @@
+# 宛先のファイルを API にファイルとしてマウントする（
+# API の ServiceAccount に Secret の読み取り権限は与えない）。
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: statecairn-api
+  namespace: statecairn
+spec:
+  template:
+    spec:
+      # Secret のボリュームのファイルは root の所有になるので、所有グループを
+      # API のグループ（65532）にして、グループだけに読ませる（GitHub App の
+      # 秘密と同じ。deploy/k3s-github/api-github.yaml）。
+      securityContext:
+        fsGroup: 65532
+      containers:
+        - name: api
+          volumeMounts:
+            - name: slack
+              mountPath: /etc/statecairn/slack
+              readOnly: true
+      volumes:
+        - name: slack
+          secret:
+            secretName: statecairn-slack
+            defaultMode: 0440

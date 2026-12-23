@@ -1,0 +1,58 @@
+# k3s の API。
+#
+# - AWS の認証情報は web identity（§3.2）: STS 向けの ServiceAccount のトークンを
+#   投影し、AWS_ROLE_ARN と AWS_WEB_IDENTITY_TOKEN_FILE（local/config.env）で
+#   API に渡す。
+# - CLI と UI（8080）は API 自身が TLS を話し（STATECAIRN_TLS_CERT_FILE は
+#  local/config.env）、NodePort 30443 で自宅の LAN に出す。
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: statecairn-api
+  namespace: statecairn
+spec:
+  template:
+    spec:
+      containers:
+        - name: api
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+              scheme: HTTPS
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+              scheme: HTTPS
+          volumeMounts:
+            - name: api-tls
+              mountPath: /etc/statecairn/api-tls
+              readOnly: true
+            - name: aws-token
+              mountPath: /var/run/secrets/statecairn-aws
+              readOnly: true
+      volumes:
+        - name: api-tls
+          secret:
+            secretName: statecairn-api-tls
+        - name: aws-token
+          projected:
+            sources:
+              - serviceAccountToken:
+                  audience: sts.amazonaws.com
+                  expirationSeconds: 3600
+                  path: token
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: statecairn
+  namespace: statecairn
+spec:
+  type: NodePort
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+      nodePort: 30443

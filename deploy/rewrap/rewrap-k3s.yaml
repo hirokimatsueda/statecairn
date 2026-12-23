@@ -1,0 +1,77 @@
+# 鍵の入れ替えのジョブ（k3s）。使い方は rewrap.yaml と同じ。
+#
+# AWS の資格情報は web identity: STS 向けの ServiceAccount のトークンを投影し、
+# Terraform の出力 rewrap.role_arn を AWS_ROLE_ARN に書く。API のロール
+# （config.env の AWS_ROLE_ARN）は使わない: ConfigMap を envFrom で読まない
+# のはそのため。
+# namespace は Terraform の api_namespace（既定 statecairn）。変えた場合は、
+# 下の 2 か所も書き換える（ジョブのロールはその namespace の ServiceAccount
+# にだけ対応づけてある）。
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: statecairn-rewrap
+  namespace: statecairn
+automountServiceAccountToken: false
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: statecairn-rewrap
+  namespace: statecairn
+spec:
+  backoffLimit: 0
+  # 止まったまま残らないように（件数が多く、時間が足りなければ延ばす。
+  # 途中で止まっても、やり直せば続きから移す）。
+  activeDeadlineSeconds: 21600
+  template:
+    spec:
+      serviceAccountName: statecairn-rewrap
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: rewrap
+          image: registry.example.com/statecairn-api@sha256:0000000000000000000000000000000000000000000000000000000000000000
+          args: ["rewrap-keys", "-key", "<key>", "-from", "<from_key_arn>", "-to", "<to_key_arn>", "-dry-run"]
+          env:
+            - name: STATECAIRN_DATABASE_URL
+              valueFrom:
+                secretKeyRef: {name: statecairn-database, key: app-url}
+            # メモリの上限の手前で GC を強める。
+            - name: GOMEMLIMIT
+              value: "640MiB"
+            - name: STATECAIRN_AWS_REGION
+              valueFrom:
+                configMapKeyRef: {name: statecairn-config, key: STATECAIRN_AWS_REGION}
+            - name: STATECAIRN_STATE_BUCKET
+              valueFrom:
+                configMapKeyRef: {name: statecairn-config, key: STATECAIRN_STATE_BUCKET}
+            - name: AWS_ROLE_ARN
+              value: "<role_arn>"
+            - name: AWS_WEB_IDENTITY_TOKEN_FILE
+              value: /var/run/secrets/statecairn-aws/token
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: 500m, memory: 768Mi}
+          volumeMounts:
+            - name: aws-token
+              mountPath: /var/run/secrets/statecairn-aws
+              readOnly: true
+      volumes:
+        - name: aws-token
+          projected:
+            sources:
+              - serviceAccountToken:
+                  audience: sts.amazonaws.com
+                  expirationSeconds: 3600
+                  path: token

@@ -1,0 +1,72 @@
+{{define "content"}}
+<nav class="crumbs" aria-label="Breadcrumb"><ol>
+<li><a href="/app/">Home</a></li>
+<li><span aria-current="page">{{.Org}}</span></li>
+</ol></nav>
+<h1>Workspaces in {{.Org}}</h1>
+<p><a href="/app/orgs/{{.Org}}/access">Teams and roles</a></p>
+{{if .Projects}}<form method="get" class="filter">
+<label>Project <select name="project">
+<option value="">All projects</option>
+{{range .Projects}}<option value="{{.}}"{{if eq . $.Project}} selected{{end}}>{{.}}</option>
+{{end}}</select></label>
+<button type="submit" class="secondary">Filter</button>
+</form>{{end}}
+{{if .Workspaces}}
+<table>
+<thead><tr><th>Name</th><th>Project</th><th>Tags</th><th>Execution</th><th>Latest run</th></tr></thead>
+<tbody>
+{{range .Workspaces}}<tr>
+<td><a href="/app/orgs/{{$.Org}}/workspaces/{{.Name}}">{{.Name}}</a>{{if .Drift}} <a href="/app/orgs/{{$.Org}}/workspaces/{{.Name}}#drift" class="status status-planned" title="The last drift check found changes">Drift</a>{{end}}</td>
+<td>{{.Project}}</td>
+<td>{{range .Tags}}<code>{{.}}</code> {{else}}—{{end}}{{if .MoreTags}}+{{.MoreTags}}{{end}}</td>
+<td>{{if eq .ExecutionMode "remote"}}Remote{{else}}Local{{end}}</td>
+<td>{{if .LastStatus}}<span class="status status-{{.LastStatus}}">{{.StatusLabel}}</span>{{else}}—{{end}}</td>
+</tr>
+{{end}}</tbody>
+</table>
+{{if .More}}<p class="note">Only the first 500 workspaces are shown.</p>{{end}}
+{{else if .Project}}
+<p>No workspaces match this project.</p>
+{{else}}
+<p>There are no workspaces you can read.</p>
+{{end}}
+{{with .Notifications}}
+<h2 id="notifications">Notifications of {{$.Project}}</h2>
+<p>The organization's owners choose where the project's notifications go.{{if .Editable}} As an administrator of the project, you may choose which events each one sends. If the project's notifications are kept in a settings file, the file wins the next time it is applied.{{end}}</p>
+{{$paused := .Paused}}{{$editable := .Editable}}
+{{range .Subscriptions}}
+<h3>{{.Destination}}</h3>
+{{if and $editable (not $paused)}}<form method="post" action="/app/orgs/{{$.Org}}/projects/{{$.Project}}/notifications/{{.Destination}}">
+<input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+<p>{{range .Events}}<label><input type="checkbox" name="events" value="{{.Name}}"{{if .Checked}} checked{{end}}> <code>{{.Name}}</code></label> {{end}}</p>
+<p><button type="submit">Save</button></p>
+</form>
+{{else}}<p>{{range .Events}}{{if .Checked}}<code>{{.Name}}</code> {{end}}{{end}}</p>{{end}}
+{{end}}
+{{if and $editable $paused}}<p class="note">Changing notifications is paused during maintenance.</p>{{end}}
+{{end}}
+{{with .Create}}
+<h2 id="create">Create a workspace linked to GitHub</h2>
+{{if .Paused}}<p class="note">Creating workspaces is paused during maintenance.</p>
+{{else}}
+<details>
+<summary>Create a workspace</summary>
+<form method="post" action="/app/orgs/{{$.Org}}/workspaces">
+<input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+<p><label>Name <input type="text" name="name" required maxlength="90" pattern="[A-Za-z0-9_\-]+"></label></p>
+<p><label>Project <select name="project" required>
+{{range .Projects}}<option value="{{.}}">{{.}}</option>
+{{end}}</select></label></p>
+<p><label>Repository (OWNER/NAME) <input type="text" name="repo" required maxlength="200"></label></p>
+<p><label>Working directory (optional) <input type="text" name="working_directory" maxlength="1024"></label></p>
+<p><label>Other paths whose changes plan the workspace (optional, one per line)<br><textarea name="trigger_prefixes" rows="3" cols="50"></textarea></label></p>
+<p><label><input type="checkbox" name="pr_plans" checked> Plan pull requests</label>
+<label><input type="checkbox" name="apply_on_merge" checked> Apply merges by themselves</label></p>
+<p><button type="submit">Create</button></p>
+</form>
+<p class="note">The project's GitHub App must be installed on the repository. The workspace runs remotely with the server's default Terraform version and tracks the repository's default branch; the Terraform CLI may only plan it. Workspaces not linked to a repository are created with the Terraform CLI or the API.</p>
+</details>
+{{end}}
+{{end}}
+{{end}}

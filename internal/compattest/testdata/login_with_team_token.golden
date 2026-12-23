@@ -1,0 +1,6 @@
+GET /.well-known/terraform.json -> 200
+  auth=none accept=application%2Fjson body=0B
+GET /api/v2/ping -> 204
+  auth=token accept=application%2Fvnd.api%2Bjson body=0B
+GET /api/v2/account/details -> 403
+  auth=token accept=application%2Fvnd.api%2Bjson body=0B

@@ -1,0 +1,27 @@
+{{define "content"}}
+<nav class="crumbs" aria-label="Breadcrumb"><ol>
+<li><a href="/app/">Home</a></li>
+<li><a href="/app/orgs/{{.Org}}/workspaces">{{.Org}}</a></li>
+<li><a href="/app/orgs/{{.Org}}/workspaces/{{.Workspace}}">{{.Workspace}}</a></li>
+<li><span aria-current="page">Runs</span></li>
+</ol></nav>
+{{template "wstabs" .}}
+<h1>Runs in {{.Workspace}}</h1>
+{{if .Runs}}
+<table>
+<thead><tr><th>Run</th><th>Status</th><th>Type</th><th>Created</th><th>Message</th></tr></thead>
+<tbody>
+{{range .Runs}}<tr>
+<td><a href="/app/runs/{{.ID}}">{{.ID}}</a></td>
+<td><span class="status status-{{.Status}}">{{.StatusLabel}}</span></td>
+<td>{{.Kind}}</td>
+<td>{{ago .CreatedAt}}<br><span class="muted">{{.Creator}}</span></td>
+<td>{{.Message}}</td>
+</tr>
+{{end}}</tbody>
+</table>
+{{if .Before}}<p><a href="/app/orgs/{{.Org}}/workspaces/{{.Workspace}}/runs?before={{.Before}}">Older runs</a></p>{{end}}
+{{else}}
+<p>No runs yet.</p>
+{{end}}
+{{end}}

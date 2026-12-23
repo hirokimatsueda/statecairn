@@ -1,0 +1,64 @@
+GET /.well-known/terraform.json -> 200
+  auth=token accept=application%2Fjson body=0B
+GET /api/v2/ping -> 204
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /api/v2/organizations/example-org/entitlement-set -> 200
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /api/v2/organizations/example-org/workspaces/ws-remote -> 200
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /api/v2/workspaces/<ws-1>/current-state-version -> 404
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /.well-known/terraform.json -> 200
+  auth=token accept=application%2Fjson body=0B
+GET /api/v2/ping -> 204
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /api/v2/organizations/example-org/entitlement-set -> 200
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /api/v2/organizations/example-org/workspaces/ws-remote -> 200
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+POST /api/v2/workspaces/<ws-1>/configuration-versions -> 201
+  auth=token accept=application%2Fvnd.api%2Bjson content-type=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=122B
+PUT /capability/v1/<token> -> 200
+  auth=none accept=application%2Fjson%2C+%2A%2F%2A content-type=application%2Foctet-stream terraform-version=1.17.1 x-terraform-integration=cloud body=gzip
+GET /api/v2/configuration-versions/<cv-1> -> 200
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+POST /api/v2/runs -> 201
+  auth=token accept=application%2Fvnd.api%2Bjson content-type=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=273B
+GET /api/v2/runs/<run-1>/run-events -> 200
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /api/v2/runs/<run-1>?include=task_stages -> 200
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /api/v2/runs/<run-1> -> 200
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /api/v2/plans/<plan-1> -> 200
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /capability/v1/<token>?limit=65536&offset=0 -> 200
+  auth=none terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /capability/v1/<token>?limit=65536&offset=<n> -> 200
+  auth=none terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /api/v2/plans/<plan-1> -> 200
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /api/v2/runs/<run-1>?include=workspace%2Cplan -> 200
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /api/v2/runs/<run-1> -> 200
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /api/v2/runs/<run-1>?include=tf_policy_evaluations -> 400
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /api/v2/runs/<run-1> -> 200
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /api/v2/runs/<run-1>?include=task_stages -> 200
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /api/v2/runs/<run-1> -> 200
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /api/v2/applies/<apply-1> -> 200
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /capability/v1/<token>?limit=65536&offset=0 -> 200
+  auth=none terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /capability/v1/<token>?limit=65536&offset=<n> -> 200
+  auth=none terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /api/v2/applies/<apply-1> -> 200
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /api/v2/runs/<run-1>?include=tf_policy_evaluations -> 400
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B
+GET /api/v2/runs/<run-1> -> 200
+  auth=token accept=application%2Fvnd.api%2Bjson terraform-version=1.17.1 x-terraform-integration=cloud body=0B

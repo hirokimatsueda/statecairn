@@ -1,0 +1,167 @@
+# Postgres のバックアップ。毎日 1 回、
+# init コンテナの pg_dump が写しを emptyDir に書き、本体のコンテナの
+# statecairn-api backup-db が封筒暗号化してバックアップ用バケットに置く。
+#
+# - DB には読み取り専用のロール statecairn_backup（pg_read_all_data のメンバー）
+#   でつなぐ。ロールは up.sh が作り、パスワードは prepare.sh が作る（Secret
+#   statecairn-database の backup-password）。パスワードは libpq の環境変数で
+#   渡し、引数に出さない。
+# - AWS の資格情報は web identity。ロールは Terraform の出力 backup.role_arn
+#   （config.env の STATECAIRN_BACKUP_ROLE_ARN）で、S3 に置くことと、db-backup
+#   の種類のデータキーを作ることしかできない。API のロール（config.env の
+#   AWS_ROLE_ARN）は使わない: ConfigMap を envFrom で読まないのはそのため。
+# - 手で取るとき: kubectl -n statecairn create job --from=cronjob/statecairn-backup <名前>
+# - pg_dump のイメージは、Postgres の StatefulSet と同じもの（kustomization.yaml
+#   の replacements）。
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: statecairn-backup
+  namespace: statecairn
+automountServiceAccountToken: false
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: statecairn-backup
+  namespace: statecairn
+spec:
+  # 既定は UTC の 18:00（日本時間の 3:00。§3.2）。
+  schedule: "0 18 * * *"
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 3600
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: statecairn-backup
+        spec:
+          serviceAccountName: statecairn-backup
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            fsGroup: 65532
+            seccompProfile: {type: RuntimeDefault}
+          initContainers:
+            - name: dump
+              image: postgres@sha256:0000000000000000000000000000000000000000000000000000000000000000
+              command: ["pg_dump", "--format=custom", "--no-password", "--file=/work/statecairn.dump"]
+              env:
+                - {name: PGHOST, value: postgres.statecairn-db.svc}
+                - {name: PGPORT, value: "5432"}
+                - {name: PGDATABASE, value: statecairn}
+                - {name: PGUSER, value: statecairn_backup}
+                # 1 ノードのクラスタの中だけの通信で、Postgres は TLS を設定
+                # していない（prepare.sh の接続文字列と同じ）。
+                - {name: PGSSLMODE, value: disable}
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef: {name: statecairn-database, key: backup-password}
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: {drop: ["ALL"]}
+              resources:
+                requests: {cpu: 100m, memory: 64Mi}
+                limits: {cpu: 500m, memory: 256Mi}
+              volumeMounts:
+                - {name: work, mountPath: /work}
+          containers:
+            - name: backup
+              image: registry.example.com/statecairn-api@sha256:0000000000000000000000000000000000000000000000000000000000000000
+              args: ["backup-db", "-file", "/work/statecairn.dump"]
+              env:
+                # 写しの上限（既定 256 MiB）を一度にメモリに載せて暗号化する。
+                # メモリの上限の手前で GC を強める。
+                - {name: GOMEMLIMIT, value: "600MiB"}
+                - name: STATECAIRN_AWS_REGION
+                  valueFrom:
+                    configMapKeyRef: {name: statecairn-config, key: STATECAIRN_AWS_REGION}
+                - name: STATECAIRN_STATE_KMS_KEY_ID
+                  valueFrom:
+                    configMapKeyRef: {name: statecairn-config, key: STATECAIRN_STATE_KMS_KEY_ID}
+                - name: STATECAIRN_BACKUP_BUCKET
+                  valueFrom:
+                    configMapKeyRef: {name: statecairn-config, key: STATECAIRN_BACKUP_BUCKET}
+                - name: AWS_ROLE_ARN
+                  valueFrom:
+                    configMapKeyRef: {name: statecairn-config, key: STATECAIRN_BACKUP_ROLE_ARN}
+                - {name: AWS_WEB_IDENTITY_TOKEN_FILE, value: /var/run/secrets/statecairn-aws/token}
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: {drop: ["ALL"]}
+              resources:
+                requests: {cpu: 100m, memory: 128Mi}
+                limits: {cpu: 500m, memory: 640Mi}
+              volumeMounts:
+                - {name: work, mountPath: /work, readOnly: true}
+                - {name: aws-token, mountPath: /var/run/secrets/statecairn-aws, readOnly: true}
+          volumes:
+            # 平文の写しはここにだけ置く。Pod が消えると消える。
+            - name: work
+              emptyDir:
+                sizeLimit: 512Mi
+            - name: aws-token
+              projected:
+                sources:
+                  - serviceAccountToken:
+                      audience: sts.amazonaws.com
+                      expirationSeconds: 3600
+                      path: token
+---
+# バックアップと戻すジョブの Pod の外向き: Postgres、DNS、公開の 443（STS、
+# KMS、S3）だけ。内向きはすべて拒否する。
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: backup-egress
+  namespace: statecairn
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values: [statecairn-backup, statecairn-restore]
+  policyTypes: ["Ingress", "Egress"]
+  ingress: []
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: statecairn-db
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: postgres
+      ports:
+        - {protocol: TCP, port: 5432}
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 169.254.0.0/16
+              - 100.64.0.0/10
+      ports:
+        - {protocol: TCP, port: 443}

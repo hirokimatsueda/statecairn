@@ -1,0 +1,8 @@
+# 検証環境の Postgres（RDS の代わり）。EKS の検証環境（deploy/verify/eks/overlay）と
+# kind の検証環境（deploy/verify/kind/overlay）の両方が参照する。
+# パスワードの Secret `postgres` は、
+# 参照する側のオーバーレイが作る。
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - postgres.yaml

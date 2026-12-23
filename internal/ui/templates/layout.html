@@ -1,0 +1,37 @@
+{{define "layout"}}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>statecairn</title>
+<link rel="icon" href="/app/static/favicon.ico" sizes="16x16 32x32">
+<link rel="apple-touch-icon" href="/app/static/apple-touch-icon.png">
+<link rel="stylesheet" href="/app/static/style.css">
+{{block "scripts" .}}{{end}}
+</head>
+<body>
+<header>
+<a class="brand" href="/app/">statecairn</a>
+{{if and .Login .Org}}<a class="context" href="/app/orgs/{{.Org}}/workspaces">{{.Org}}</a>{{end}}
+{{if .Login}}<nav class="account" aria-label="Account">
+<span class="user">{{.Login}}</span>
+<a href="/app/settings/tokens">API tokens</a>
+<form method="post" action="/app/logout"><input type="hidden" name="csrf_token" value="{{.CSRFToken}}"><button type="submit">Sign out</button></form>
+</nav>{{end}}
+</header>
+<main>
+{{if .Maintenance}}<p class="maintenance" role="status"><strong>Maintenance:</strong> statecairn is not accepting changes for now. Workspaces, State, runs and logs can still be read.</p>{{end}}
+{{with .Expiring}}<p class="note" role="status">{{if eq .Count 1}}1 of your API tokens expires{{else}}{{.Count}} of your API tokens expire{{end}} within 7 days, the first at {{.Soonest}}. To keep using the CLI, <a href="/app/settings/tokens">create a new token</a> or run <code>terraform login</code> again.</p>{{end}}
+{{template "content" .}}
+</main>
+</body>
+</html>
+{{end}}
+{{/* The workspace tabs (ui-layout.md §3.3). A run's page and its logs
+belong to the Runs tab, which is then current but not the page itself. */}}
+{{define "wstabs"}}<nav class="tabs" aria-label="Workspace"><ul>
+<li><a href="/app/orgs/{{.Org}}/workspaces/{{.Workspace}}"{{if eq .Tab "overview"}} aria-current="page"{{end}}>Overview</a></li>
+<li><a href="/app/orgs/{{.Org}}/workspaces/{{.Workspace}}/runs"{{if eq .Tab "runs"}} aria-current="{{if or .Run .Log}}true{{else}}page{{end}}"{{end}}>Runs</a></li>
+<li><a href="/app/orgs/{{.Org}}/workspaces/{{.Workspace}}/variables"{{if eq .Tab "variables"}} aria-current="page"{{end}}>Variables</a></li>
+<li><a href="/app/orgs/{{.Org}}/workspaces/{{.Workspace}}/states"{{if eq .Tab "states"}} aria-current="page"{{end}}>States</a></li>
+</ul></nav>{{end}}

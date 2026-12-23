@@ -1,0 +1,58 @@
+# If you prefer the allow list template instead of the deny list, see community template:
+# https://github.com/github/gitignore/blob/main/community/Golang/Go.AllowList.gitignore
+#
+# Binaries for programs and plugins
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Test binary, built with `go test -c`
+*.test
+
+# Code coverage profiles and other test artifacts
+*.out
+coverage.html
+coverage.txt
+coverage.xml
+*.coverprofile
+profile.cov
+
+# Dependency directories (remove the comment below to include it)
+# vendor/
+
+# Go workspace file
+go.work
+go.work.sum
+
+# env file
+.env
+
+# Editor/IDE
+# .idea/
+# .vscode/
+
+# Terraform (deploy/ の検証用の構成). State にはアカウント ID などが入るので
+# コミットしない。.terraform.lock.hcl はコミットする。
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+
+# EKS 検証環境のオーバーレイの値（ARN、パスワード、証明書の鍵）。
+deploy/verify/eks/overlay/local/
+deploy/k3s/local/
+deploy/k3s-github/local/
+# deploy/k3s/up.sh が作る、Slack への通知の部品を足したオーバーレイ。
+deploy/local/
+# EKS 検証環境の GitHub App の確認で使う秘密（webhook のシークレット、秘密鍵など）。
+deploy/verify/eks/overlay-github/local/
+
+# kind 検証環境のオーバーレイの値（パスワード、証明書の鍵、credbridge のトークン）。
+deploy/verify/kind/overlay/local/
+deploy/verify/kind/overlay-github/local/
+deploy/verify/kind/overlay-webhook/local/
+
+# 開発の手元の指示。公開するリポジトリには入れない（手元に置くだけ）。
+CLAUDE.md

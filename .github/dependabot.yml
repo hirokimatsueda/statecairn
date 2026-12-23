@@ -1,0 +1,47 @@
+# 依存の版の更新の PR を作る。
+# - 週 1 回。新しい版が出てから 7 日待つ（出たばかりの版の取り下げや乗っ取りに
+#   備える。cooldown は版の更新だけに効き、セキュリティの更新は待たない）。
+# - 自動マージはしない。更新で新しいモジュールが増えたら、CI の
+#  internal/depcheck が止める。
+# - ドキュメントに書かれていない挙動（ダイジェストだけの参照、actions.lock、
+#   tools/go.mod、toolchain 行）は、最初の実行で確かめる。
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directories:
+      - "/"
+      - "/tools"
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    groups:
+      # ほぼ毎日リリースがあるので 1 つにまとめる。
+      aws-sdk:
+        patterns:
+          - "github.com/aws/*"
+      golang-x:
+        patterns:
+          - "golang.org/x/*"
+
+  - package-ecosystem: docker
+    directory: "/"
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+
+  # terraform（deploy/terraform/* の hashicorp/aws）は、HCSEC-2026-64 の勧告
+  # （HashiCorp のソフトウェアとプロバイダの自動の更新を、調査が終わるまで
+  # 避ける）のため、一時的に対象から外す。HashiCorp が調査の完了を告げ、
+  # その勧告を取り下げたら戻す。それまでに上げる必要が出たら、手で上げる。

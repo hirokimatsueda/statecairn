@@ -1,0 +1,14 @@
+# statecairn のマニフェストの雛形。
+# kubectl apply -k deploy/base で使える。値（example.com、ダイジェストの
+# 0 埋め、ARN の 111122223333）は雛形なので、オーバーレイで置き換える。
+# 手順は docs/operations/kubernetes.md。
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespaces.yaml
+  - config.yaml
+  - api.yaml
+  - rbac.yaml
+  - networkpolicy.yaml
+  - admission-policy.yaml
+  - jobs.yaml

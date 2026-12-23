@@ -1,0 +1,74 @@
+{{define "content"}}
+<nav class="crumbs" aria-label="Breadcrumb"><ol>
+<li><a href="/app/">Home</a></li>
+<li><a href="/app/orgs/{{.Org}}/workspaces">{{.Org}}</a></li>
+<li><span aria-current="page">Teams and roles</span></li>
+</ol></nav>
+<h1>Teams and roles in {{.Org}}</h1>
+{{with .Access}}
+<p class="note">{{if .Owner}}You are an owner of this organization: owners are administrators of every project and workspace.{{else}}Only your own teams are shown.{{end}}
+The operator changes teams and roles with the statecairn-api commands.</p>
+<section>
+<h2>Teams</h2>
+{{if .Teams}}
+<table>
+<thead><tr><th>Name</th><th>GitHub team</th><th>Members</th>{{if .Owner}}<th>Active tokens</th>{{end}}</tr></thead>
+<tbody>
+{{range .Teams}}<tr>
+<td>{{.Name}}{{if .Owner}} <span class="status">Owner</span>{{end}}</td>
+<td>{{if .GitHubTeam}}<code>{{.GitHubTeam}}</code>{{else}}—{{end}}</td>
+<td>{{.Members}}</td>
+{{if $.Access.Owner}}<td>{{.ActiveTokens}}</td>{{end}}
+</tr>
+{{end}}</tbody>
+</table>
+{{else}}<p>You belong to no team of this organization.</p>{{end}}
+</section>
+<section>
+<h2>Roles</h2>
+{{if .Roles}}
+<table>
+<thead><tr><th>Project or workspace</th><th>Team</th><th>Role</th></tr></thead>
+<tbody>
+{{range .Roles}}<tr>
+<td>{{if eq .Kind "workspace"}}Workspace{{else}}Project{{end}} <code>{{.TargetName}}</code></td>
+<td>{{.TeamName}}</td>
+<td>{{if eq .Role "none"}}None (hidden){{else}}{{.Role}}{{end}}</td>
+</tr>
+{{end}}</tbody>
+</table>
+<p class="note">A workspace role replaces the team's project role on that workspace.</p>
+{{else}}<p>No roles are given{{if not .Owner}} to your teams{{end}}.</p>{{end}}
+</section>
+{{if .Owner}}
+<section>
+<h2>Team tokens</h2>
+{{if .Tokens}}
+<table>
+<thead><tr><th>Team</th><th>Description</th><th>Expires</th><th>Last used</th><th>ID</th></tr></thead>
+<tbody>
+{{range .Tokens}}<tr>
+<td>{{.TeamName}}</td><td>{{.Description}}</td><td>{{.Expires}}</td><td>{{with .LastUsedAt}}{{ago .}}{{else}}Never{{end}}</td><td><code>{{.ID}}</code></td>
+</tr>
+{{end}}</tbody>
+</table>
+{{else}}<p>No team has an active token.</p>{{end}}
+</section>
+<section>
+<h2>Approval policies</h2>
+{{if .Policies}}
+<table>
+<thead><tr><th>Project or workspace</th><th>Approver team</th><th>Approvals</th><th>Self-approval</th><th>Auto-apply</th></tr></thead>
+<tbody>
+{{range .Policies}}<tr>
+<td>{{if eq .Kind "workspace"}}Workspace{{else}}Project{{end}} <code>{{.Target}}</code></td>
+<td>{{.ApproverTeam}}</td><td>{{.Required}}</td>
+<td>{{if .AllowSelf}}Allowed{{else}}No{{end}}</td><td>{{if .AllowAutoApply}}Allowed{{else}}No{{end}}</td>
+</tr>
+{{end}}</tbody>
+</table>
+{{else}}<p>No approval policies.</p>{{end}}
+</section>
+{{end}}
+{{end}}
+{{end}}

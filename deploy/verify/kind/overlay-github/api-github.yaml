@@ -1,0 +1,20 @@
+# GitHub App の秘密（Client secret と秘密鍵）を API にファイルとしてマウントする。
+# Secret は運用者が作る（kustomization.yaml の説明）。
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: statecairn-api
+  namespace: statecairn
+spec:
+  template:
+    spec:
+      containers:
+        - name: api
+          volumeMounts:
+            - name: github
+              mountPath: /etc/statecairn/github
+              readOnly: true
+      volumes:
+        - name: github
+          secret:
+            secretName: statecairn-github

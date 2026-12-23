@@ -1,0 +1,14 @@
+# Postgres のデータ。k3s の既定の local-path で、
+# ノードのディスクに置く。バックアップは backup.yaml。State の本体は
+# S3 にあるが、State の版の一覧、ロック、Workspace などは DB にしかない。
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: postgres-data
+  namespace: statecairn-db
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 10Gi

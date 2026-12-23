@@ -1,0 +1,389 @@
+name: ci
+
+# すべての PR で動き、check・compat・kind・terraform の 4 つのチェックを
+# 必ず出す（ブランチの保護で必須にするため）。文書だけの
+# 変更では、changes のジョブが判定して重いジョブを飛ばす（どのテストも docs/ と
+# *.md を読まない）。ジョブの if で飛ばしたジョブは「Success」になり、必須の
+# チェックでもマージを止めない（GitHub Docs「Using conditions to control job
+# execution」）。paths-ignore でワークフローごと動かさないと、チェックが出ず
+# マージできなくなるので使わない。
+on:
+  pull_request:
+  # main への push（マージ後）では動かさない。PR の CI と同じ内容の再実行に
+  # なるため（Actions の実行時間の節約）。代わりに、ブランチ保護で「マージ前に
+  # main に追いついていること」を必須にして、PR の CI が main の最新を含む
+  # 状態で通るようにする。main を確かめたいときは workflow_dispatch で動かす。
+  # kind の結合テストを手で動かすためにも使う。
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# 同じ PR（pull_request では github.ref が refs/pull/<番号>/merge）に新しい
+# push があったら、前の実行を取り消す。
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # 文書（docs/、*.md、LICENSE）以外のファイルが変わったか。手動起動では
+  # 常に動かす。
+  changes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.decide.outputs.code }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Decide whether code changed
+        id: decide
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          changed="$(git diff --name-only "$BASE" HEAD)"
+          echo "$changed"
+          if echo "$changed" | grep -qvE '^docs/|\.md$|^LICENSE$'; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "code=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  check:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    # DB を使うテスト用の使い捨ての Postgres。サービスコンテナのイメージは
+    # Action の lockfile の対象外なので、ダイジェストで固定する（postgres 18.7）。
+    services:
+      postgres:
+        image: postgres@sha256:eb63372c1e05c755f55fa30cbd07aecc443676fc6c0fa90b9002d01537841e1a
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # テスト専用のコンテナの資格情報（秘密ではない）。
+      STATECAIRN_TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres?sslmode=disable
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      # Go 本体は go.mod の toolchain 行の版を go コマンドにダウンロードさせ、
+      # Go のチェックサムデータベースで照合させる。
+      - name: Select Go toolchain from go.mod
+        run: |
+          want="$(sed -n 's/^toolchain //p' go.mod)"
+          test -n "$want"
+          echo "GOTOOLCHAIN=$want" >> "$GITHUB_ENV"
+          echo "WANT_GO=$want" >> "$GITHUB_ENV"
+
+      - name: Check Go version
+        run: |
+          go version
+          test "$(go env GOVERSION)" = "$WANT_GO"
+
+      # main で作ったビルドキャッシュを読む（go-cache.yml）。読むだけで、
+      # PR からは書かない。なくても動く（遅いだけ）。
+      - uses: actions/cache/restore@v6.1.0
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/.cache/staticcheck
+          key: go-build-${{ runner.os }}-${{ env.WANT_GO }}-${{ hashFiles('go.sum', 'tools/go.sum') }}-${{ github.sha }}
+          restore-keys: |
+            go-build-${{ runner.os }}-${{ env.WANT_GO }}-${{ hashFiles('go.sum', 'tools/go.sum') }}-
+            go-build-${{ runner.os }}-${{ env.WANT_GO }}-
+
+      - name: go mod tidy
+        run: |
+          go mod tidy -diff
+          (cd tools && go mod tidy -diff)
+
+      # 整形されていないファイルがあれば、その一覧を出して失敗する
+      # （build タグ付きのファイルも対象。gofmt はタグを見ない）。
+      - name: gofmt
+        run: |
+          unformatted="$(gofmt -l .)"
+          if [ -n "$unformatted" ]; then
+            echo "gofmt で整形されていないファイル:"
+            echo "$unformatted"
+            exit 1
+          fi
+
+      # compat タグのファイル（互換テスト）と awsint タグのファイル（手元で
+      # 実行する AWS の結合テスト）も検査の対象にする。
+      - name: go vet
+        run: |
+          go vet ./...
+          go vet -tags compat ./...
+          go vet -tags awsint ./internal/awsapi/
+          go vet -tags kind ./internal/runs/kubeexec/
+          go vet -tags compat,tfmodules ./internal/compattest/
+
+      - name: staticcheck
+        run: |
+          go tool -modfile=tools/go.mod staticcheck ./...
+          go tool -modfile=tools/go.mod staticcheck -tags compat ./...
+          go tool -modfile=tools/go.mod staticcheck -tags awsint ./internal/awsapi/
+          go tool -modfile=tools/go.mod staticcheck -tags kind ./internal/runs/kubeexec/
+          go tool -modfile=tools/go.mod staticcheck -tags compat,tfmodules ./internal/compattest/
+
+      - name: govulncheck
+        run: go tool -modfile=tools/go.mod govulncheck ./...
+
+      # -count=1: キャッシュにテストの結果があっても使わず、毎回流す。
+      - name: go test
+        run: go test -race -count=1 ./...
+
+  # 実際の terraform バイナリを使った互換テスト。
+  # terraform の配布物は、テストのコードに固定した SHA-256 で照合してから使う。
+  compat:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    # 互換テストの API サーバーも DB を使う（check ジョブと同じ固定のイメージ）。
+    services:
+      postgres:
+        image: postgres@sha256:eb63372c1e05c755f55fa30cbd07aecc443676fc6c0fa90b9002d01537841e1a
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # テスト専用のコンテナの資格情報（秘密ではない）。
+      STATECAIRN_TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres?sslmode=disable
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Select Go toolchain from go.mod
+        run: |
+          want="$(sed -n 's/^toolchain //p' go.mod)"
+          test -n "$want"
+          echo "GOTOOLCHAIN=$want" >> "$GITHUB_ENV"
+          echo "WANT_GO=$want" >> "$GITHUB_ENV"
+
+      - name: Check Go version
+        run: |
+          go version
+          test "$(go env GOVERSION)" = "$WANT_GO"
+
+      - uses: actions/cache/restore@v6.1.0
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/.cache/staticcheck
+          key: go-build-${{ runner.os }}-${{ env.WANT_GO }}-${{ hashFiles('go.sum', 'tools/go.sum') }}-${{ github.sha }}
+          restore-keys: |
+            go-build-${{ runner.os }}-${{ env.WANT_GO }}-${{ hashFiles('go.sum', 'tools/go.sum') }}-
+            go-build-${{ runner.os }}-${{ env.WANT_GO }}-
+
+      - name: Compatibility tests
+        run: go test -tags compat -count=1 -v ./internal/compattest/
+
+  # kind の結合テスト。
+  # Kubernetes に関わるファイルが変わったときと、手動起動のときだけ重い手順を
+  # 動かす（ジョブごとのパスの絞り込みは Action を増やさずにここで行う）。
+  kind:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Decide whether to run
+        id: changes
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if git diff --name-only "$BASE" HEAD | grep -qE '^(deploy/|Dockerfile|\.dockerignore|internal/kube/|internal/runs/kubeexec/|internal/runnerapi/|\.github/workflows/ci\.yml)'; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Select Go toolchain from go.mod
+        if: steps.changes.outputs.run == 'true'
+        run: |
+          want="$(sed -n 's/^toolchain //p' go.mod)"
+          test -n "$want"
+          echo "GOTOOLCHAIN=$want" >> "$GITHUB_ENV"
+
+      # イメージはビルドできることだけを確かめる（公開はしない）。
+      - name: Build images
+        if: steps.changes.outputs.run == 'true'
+        run: |
+          docker build --target api -t statecairn-api:ci .
+          docker build --target runner -t statecairn-runner:ci .
+          # arm64 のノード向け（クロスコンパイル。エミュレーションは使わない）。
+          docker buildx build --platform linux/arm64 --target runner --load -t statecairn-runner:ci-arm64 .
+          test "$(docker image inspect statecairn-runner:ci-arm64 --format '{{.Architecture}}')" = arm64
+          # ランナーのイメージに、terraform が git のモジュールの取得で使う
+          # git と、git が使うシェルと busybox のコマンドがあり、UID 65532 と
+          # 読み取り専用の root FS で動くこと。
+          docker run --rm --read-only --user 65532:65532 --entrypoint /bin/sh statecairn-runner:ci \
+            -c 'git --version && command -v sed && command -v uname && test "$(id -u)" = 65532 && test ! -e /sbin/apk'
+
+      # kind は版を固定して Go のモジュールとして入れる（チェックサム
+      # データベースで照合される。docs/dependencies.md）。ノードのイメージは
+      # kind の既定（kind がダイジェストで固定している）。
+      - name: Create kind cluster
+        if: steps.changes.outputs.run == 'true'
+        run: |
+          go install sigs.k8s.io/kind@v0.33.0
+          "$(go env GOPATH)/bin/kind" create cluster --name statecairn --wait 120s
+          kubectl --context kind-statecairn apply -k deploy/base
+
+      - name: Kind tests
+        if: steps.changes.outputs.run == 'true'
+        # DB を使うほかのテストは check ジョブで動かす。
+        run: go test -tags kind -count=1 -v -run TestKind ./internal/runs/kubeexec/
+
+      # k3s のオーバーレイを base の上に当て、その
+      # ValidatingAdmissionPolicy が 1 ノードと web identity の Job を通し、
+      # ほかは拒否し続けることを確かめる。値は雛形（AWS には届かない）。
+      # API のイメージは base と同じ（Job の雛形は書き換えられないため）。
+      - name: k3s overlay
+        if: steps.changes.outputs.run == 'true'
+        run: |
+          cfg="$RUNNER_TEMP/k3s-config.env"
+          printf '%s\n' \
+            STATECAIRN_AWS_REGION=ap-northeast-1 \
+            AWS_ROLE_ARN=arn:aws:iam::111122223333:role/statecairn-api \
+            AWS_WEB_IDENTITY_TOKEN_FILE=/var/run/secrets/statecairn-aws/token \
+            STATECAIRN_RUNNER_ROLE_ARN_PREFIX=arn:aws:iam::111122223333:role/sc-runner- \
+            STATECAIRN_RUNNER_SINGLE_NODE=true \
+            STATECAIRN_BACKUP_BUCKET=statecairn-backup-111122223333-ap-northeast-1 \
+            STATECAIRN_BACKUP_ROLE_ARN=arn:aws:iam::111122223333:role/statecairn-backup > "$cfg"
+          zero=0000000000000000000000000000000000000000000000000000000000000000
+          CONFIG_ENV="$cfg" deploy/k3s/prepare.sh registry.example.com/statecairn-api@sha256:$zero \
+            registry.example.com/statecairn-runner@sha256:$zero statecairn.example.com
+          kubectl --context kind-statecairn apply -k deploy/k3s
+          # DB のバックアップ: pg_dump は Postgres と
+          # 同じイメージ。戻すジョブは、サーバーの検査に通ることだけを確かめる
+          # （作業のときだけ当てる）。
+          pg=$(kubectl --context kind-statecairn -n statecairn-db get statefulset postgres -o jsonpath='{.spec.template.spec.containers[0].image}')
+          dump=$(kubectl --context kind-statecairn -n statecairn get cronjob statecairn-backup -o jsonpath='{.spec.jobTemplate.spec.template.spec.initContainers[0].image}')
+          test -n "$pg" && test "$dump" = "$pg"
+          kubectl --context kind-statecairn apply --dry-run=server -f deploy/backup/restore-k3s.yaml
+          sh -n deploy/k3s/up.sh
+          sh -n deploy/k3s/admin.sh
+          sh -n deploy/k3s/context.sh
+          STATECAIRN_KIND_K3S=1 go test -tags kind -count=1 -v -run TestK3sAdmission ./internal/runs/kubeexec/
+
+      # k3s の GitHub App のオーバーレイが組み立て
+      # られ、cloudflared の Pod が Pod Security（restricted）に通ること。
+      # Secret statecairn-cloudflared は作らないので、Pod はボリュームを待った
+      # まま止まり、イメージは取得しない（Tunnel にはつながない）。
+      - name: k3s GitHub overlay
+        if: steps.changes.outputs.run == 'true'
+        run: |
+          deploy/k3s-github/prepare.sh 01234567-89ab-cdef-0123-456789abcdef \
+            webhook.example.com Iv23liEXAMPLE example-org:1
+          kubectl --context kind-statecairn apply -k deploy/k3s-github
+          for i in $(seq 30); do
+            if kubectl --context kind-statecairn -n statecairn get pods \
+              -l app.kubernetes.io/name=statecairn-cloudflared -o name | grep -q .; then
+              exit 0
+            fi
+            sleep 2
+          done
+          kubectl --context kind-statecairn -n statecairn describe rs \
+            -l app.kubernetes.io/name=statecairn-cloudflared
+          exit 1
+
+      # Slack への通知の部品（deploy/components/slack）を、deploy/k3s/up.sh と
+      # 同じ形のオーバーレイで k3s と k3s-github に足して、組み立てとサーバー
+      # 側の検査が通ること（docs/operations/notifications.md）。
+      - name: k3s overlays with notifications
+        if: steps.changes.outputs.run == 'true'
+        run: |
+          mkdir -p deploy/local/k3s
+          for base in k3s k3s-github; do
+            printf 'apiVersion: kustomize.config.k8s.io/v1beta1\nkind: Kustomization\nresources: [../../%s]\ncomponents: [../../components/slack]\n' "$base" \
+              > deploy/local/k3s/kustomization.yaml
+            out=$(kubectl kustomize deploy/local/k3s)
+            # 通知の設定とマウントが入り、ConfigMap の名前が変わらない
+            # （deploy/rewrap などが名前で参照する）。
+            for want in 'STATECAIRN_SLACK_WEBHOOKS_FILE: /etc/statecairn/slack/webhooks.json' \
+              'secretName: statecairn-slack' '^  name: statecairn-config$'; do
+              printf '%s\n' "$out" | grep -q -- "$want" || { echo "$base: missing $want"; exit 1; }
+            done
+            # GitHub App のオーバーレイの設定が落ちない。
+            if [ "$base" = k3s-github ]; then
+              for want in 'STATECAIRN_GITHUB_' 'secretName: statecairn-github$' 'secretName: statecairn-github-webhook'; do
+                printf '%s\n' "$out" | grep -q -- "$want" || { echo "$base: missing $want"; exit 1; }
+              done
+            fi
+            kubectl --context kind-statecairn apply --dry-run=server -k deploy/local/k3s >/dev/null
+          done
+
+  # AWS の準備の Terraform モジュールの検査。
+  # fmt と validate だけで、AWS の認証情報は使わない。terraform は互換テストと
+  # 同じく SHA-256 で照合したものを使う。deploy/terraform/ と deploy/verify/eks/ の Terraform の変更と手動起動の
+  # ときだけ動かす（aws プロバイダの取得が大きいため）。
+  terraform:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Decide whether to run
+        id: changes
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if git diff --name-only "$BASE" HEAD | grep -qE '^(deploy/terraform/|deploy/verify/eks/(infra|probes)/|internal/compattest/tfmodules_test\.go|\.github/workflows/ci\.yml)'; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Select Go toolchain from go.mod
+        if: steps.changes.outputs.run == 'true'
+        run: |
+          want="$(sed -n 's/^toolchain //p' go.mod)"
+          test -n "$want"
+          echo "GOTOOLCHAIN=$want" >> "$GITHUB_ENV"
+
+      - name: Terraform modules
+        if: steps.changes.outputs.run == 'true'
+        run: go test -tags compat,tfmodules -count=1 -v -run TestTerraformModules ./internal/compattest/
