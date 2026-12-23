@@ -60,7 +60,7 @@ CMD ["serve"]
 # pinned one first (the image may still carry an older release). apk's log,
 # which holds the time of the install, is removed so that rebuilding the
 # same commit gives the same digest.
-FROM --platform=$BUILDPLATFORM alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS runner-rootfs
+FROM --platform=$BUILDPLATFORM alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS runner-rootfs
 ARG TARGETARCH
 RUN case "$TARGETARCH" in \
       amd64) arch=x86_64 ;; \
