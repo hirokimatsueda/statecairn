@@ -11,6 +11,8 @@ English | [日本語](README.ja.md)
 
 statecairn is a small, self-hosted platform for Terraform state and runs that the Terraform CLI can use through its `cloud` block.
 
+> **A personal, experimental project.** statecairn is an unfinished experiment by one person, made to see how far a small, reviewable codebase can go. It has not been proven in production use, and it comes with no support and no promise of maintenance or security fixes. Issues and pull requests may not be answered. It is published to be read, tried and learned from; if you consider it for real infrastructure, keep in mind that it handles your state and your cloud credentials.
+
 ## At a glance
 
 Point the `cloud` block at statecairn, and `terraform plan` runs on a runner in your cluster:
@@ -183,7 +185,7 @@ Each of these makes statecairn less convenient on purpose.
 
 ## Status
 
-**Under development; there is no release yet.** The following are implemented:
+**An unfinished, personal experiment; there is no release yet.** The following are implemented:
 
 - Discovery, authentication, organizations, projects and workspaces (`terraform init` with a `cloud` block)
 - State storage for local execution, with locking. State is encrypted with KMS envelope encryption
@@ -212,7 +214,7 @@ The documents for operators and users are written in Japanese. Design notes and 
 
 - The Terraform CLI's `cloud` block (`organization` and `workspaces { name | tags | project }`) works as it is, without changes. Compatibility is checked with tests that use the real `terraform` binary.
 - Organizations, projects, workspaces, state, runs (plan and apply), variables, approvals and a GitHub App integration.
-- The size of a small or medium organization, with tens of teams.
+- The size of a small or medium organization, with tens of teams. This is a design target; it has not been tested at that scale.
 
 ## Non-goals
 
