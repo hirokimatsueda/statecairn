@@ -397,14 +397,35 @@ func zeroOrPositiveSetting(getenv func(string) string, name string, limit int64)
 	return int(n), nil
 }
 
+// minPoolConns is the least size of the connection pool. The reconciler,
+// the notifier, the check run syncer, the drift checks and the processing
+// of a push each keep one connection for their session-level advisory lock
+// while they work through the pool. A pool no larger than their number
+// (pgx's default is the greater of 4 and the CPUs) can be used up by the
+// locks alone: each holder then waits for a connection forever, and since
+// the locks stay taken, no other process does the work either. The rest
+// is for requests.
+const minPoolConns = 16
+
+// poolConfig is the configuration of the connection pool for url, with at
+// least minPoolConns connections even if url asks for fewer.
+func poolConfig(url string) (*pgxpool.Config, error) {
+	cfg, err := pgxpool.ParseConfig(url)
+	if err != nil {
+		// pgx's message may quote the connection string, password included.
+		return nil, fmt.Errorf("%s is not a valid connection string", EnvDatabaseURL)
+	}
+	cfg.MaxConns = max(cfg.MaxConns, minPoolConns)
+	return cfg, nil
+}
+
 // Run connects to the database and serves on ln until ctx is done, then
 // waits up to 30 seconds for requests in progress. The database user
 // needs only the privileges of the application role.
 func Run(ctx context.Context, c Config, ln net.Listener, logger *slog.Logger) error {
-	poolCfg, err := pgxpool.ParseConfig(c.DatabaseURL)
+	poolCfg, err := poolConfig(c.DatabaseURL)
 	if err != nil {
-		// pgx's message may quote the connection string, password included.
-		return fmt.Errorf("%s is not a valid connection string", EnvDatabaseURL)
+		return err
 	}
 	pool, err := pgxpool.NewWithConfig(ctx, poolCfg)
 	if err != nil {
