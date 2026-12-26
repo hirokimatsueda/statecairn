@@ -13,7 +13,7 @@ statecairn が読む `STATECAIRN_*` の環境変数の一覧。設定の仕方�
 
 | 名前 | 既定 | 意味 |
 |---|---|---|
-| `STATECAIRN_DATABASE_URL` | なし（必須） | Postgres の接続文字列。`serve` と管理コマンドはアプリケーションのロールで、`migrate` はマイグレーション用のロールで、`sync-tool-versions` は `statecairn_toolsync` のメンバーでつなぐ |
+| `STATECAIRN_DATABASE_URL` | なし（必須） | Postgres の接続文字列。`serve` と管理コマンドはアプリケーションのロールで、`migrate` はマイグレーション用のロールで、`sync-tool-versions` は `statecairn_toolsync` のメンバーでつなぐ。`serve` は Pod ごとに最大 16 本でつなぐ（CPU が 16 より多ければその数。`pool_max_conns` で増やせるが、16 より減らせない） |
 | `STATECAIRN_PUBLIC_URL` | なし（必須） | 利用者が開く URL（`https://…`）。UI は、この origin からの変更の要求だけを受ける |
 | `STATECAIRN_LISTEN_ADDR` | `:8080` | API が待ち受けるアドレス |
 | `STATECAIRN_TLS_CERT_FILE` | なし | API の TLS の証明書。鍵と一組。なければ平文の HTTP で待ち受ける（TLS はロードバランサで終える） |

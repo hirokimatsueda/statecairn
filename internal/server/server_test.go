@@ -21,6 +21,7 @@ import (
 	"time"
 
 	"github.com/hirokimatsueda/statecairn/internal/db/dbtest"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 func env(m map[string]string) func(string) string {
@@ -107,6 +108,59 @@ func TestFromEnv(t *testing.T) {
 		} else if strings.Contains(err.Error(), "secret-password") {
 			t.Errorf("%s: error contains the password: %v", name, err)
 		}
+	}
+}
+
+// The pool has room for work while every holder of a session-level lock
+// (minPoolConns) keeps its connection, even if the connection string asks
+// for a smaller pool.
+func TestPoolConfig(t *testing.T) {
+	const url = "postgres://app:secret-password@db.example.com/statecairn"
+	for _, tc := range []struct {
+		url  string
+		want int32
+	}{
+		{url + "?pool_max_conns=4", minPoolConns},
+		{url + "?pool_max_conns=40", 40},
+	} {
+		c, err := poolConfig(tc.url)
+		if err != nil {
+			t.Errorf("%s: %v", tc.url, err)
+		} else if c.MaxConns != tc.want {
+			t.Errorf("%s: %d connections, want %d", tc.url, c.MaxConns, tc.want)
+		}
+	}
+	if _, err := poolConfig("postgres://app:secret-password@db.example.com:port/statecairn"); err == nil || strings.Contains(err.Error(), "secret-password") {
+		t.Errorf("bad connection string: %v", err)
+	}
+}
+
+// The passes that hold a session-level lock on a connection of their own
+// and work through the pool do not use up the pool among themselves.
+func TestPoolOutlastsLockHolders(t *testing.T) {
+	_, app := dbtest.Migrated(t)
+	cfg, err := poolConfig(app.Config().ConnString())
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	pool, err := pgxpool.NewWithConfig(ctx, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	// The reconciler, the notifier, the check run syncer, the drift checks
+	// and a push.
+	for range 5 {
+		conn, err := pool.Acquire(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer conn.Release()
+	}
+	if err := pool.Ping(ctx); err != nil {
+		t.Errorf("no connection left for the work: %v", err)
 	}
 }
 
