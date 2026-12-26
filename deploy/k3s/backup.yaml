@@ -54,7 +54,24 @@ spec:
           initContainers:
             - name: dump
               image: postgres@sha256:0000000000000000000000000000000000000000000000000000000000000000
-              command: ["pg_dump", "--format=custom", "--no-password", "--file=/work/statecairn.dump"]
+              # Postgres に届くまで 60 秒ほど待つ。新しい Pod の通信は、
+              # NetworkPolicy の許可が反映されるまで拒否されることがある
+              # （docs/operations/k3s.md §8）。
+              command:
+                - sh
+                - -c
+                - |
+                  i=0
+                  until pg_isready -q -t 5; do
+                    i=$((i + 1))
+                    if [ "$i" -ge 30 ]; then
+                      echo "Postgres に届かない" >&2
+                      exit 1
+                    fi
+                    echo "Postgres にまだ届かない。待って試し直す" >&2
+                    sleep 2
+                  done
+                  exec pg_dump --format=custom --no-password --file=/work/statecairn.dump
               env:
                 - {name: PGHOST, value: postgres.statecairn-db.svc}
                 - {name: PGPORT, value: "5432"}
