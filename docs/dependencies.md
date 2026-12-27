@@ -183,10 +183,11 @@ statecairn は外部依存を最小限にする。追加する前に、理由、
 
 | もの | 版（固定） | ライセンス | 用途・使う場所 |
 |---|---|---|---|
-| `cloudflare/cloudflared`（Docker Hub。発行者は cloudflare、Cloudflare のドキュメントの「Downloads」が案内するもの） | `@sha256:cfe98613e211b393c5dd7dfd7adc4d302a16d87d7601b5f193edf343cc1e0254`（2026-12-05 に取得したタグ `2026.12.0`（2026-12-03 公開）のダイジェスト。linux/amd64 と arm64。中身は Go 1.27.4 でビルドされた `cloudflared`、土台は distroless の base-debian13:nonroot、UID 65532） | Apache-2.0 | GitHub の webhook を届ける Cloudflare Tunnel。kind の検証環境（`deploy/verify/kind/overlay-webhook/cloudflared.yaml`）と、k3s の実運用（`deploy/k3s-github/cloudflared.yaml`。外向きの通信を NetworkPolicy で絞る）。どちらも `/webhooks/github` だけを API に転送し、同じダイジェストを使う。statecairn のイメージには入らない。CI はマニフェストを kind に当てるが、Pod はボリュームを待って止まるのでイメージは取得しない |
+| `cloudflare/cloudflared`（Docker Hub。発行者は cloudflare、Cloudflare のドキュメントの「Downloads」が案内するもの） | `@sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4`（2026-12-27 に取得したタグ `2026.12.2`（2026-12-17 公開）のダイジェスト。linux/amd64 と arm64。中身は Go 1.27.5 でビルドされた `cloudflared`、土台は distroless の base-debian13:nonroot、UID 65532） | Apache-2.0 | GitHub の webhook を届ける Cloudflare Tunnel。kind の検証環境（`deploy/verify/kind/overlay-webhook/cloudflared.yaml`）と、k3s の実運用（`deploy/k3s-github/cloudflared.yaml`。外向きの通信を NetworkPolicy で絞る）。どちらも `/webhooks/github` だけを API に転送し、同じダイジェストを使う。statecairn のイメージには入らない。CI はマニフェストを kind に当てるが、Pod はボリュームを待って止まるのでイメージは取得しない |
 
 - **検証の方法**: Cloudflare は GitHub のリリースの本文に配布物の SHA-256 を載せているが、署名による検証の方法は公開していない。イメージはダイジェストで固定する。
-- **既知の脆弱性（2026-12-05、`govulncheck` v1.10.0（DB は 2026-12-04 の更新）の `-mode=binary` で、イメージの中の `/usr/local/bin/cloudflared`（linux/amd64）を調べた）**: なし。2026-11-27 の `2026.11.2` で見つかった 2 件（`github.com/gobwas/ws` の GO-2026-6940、`github.com/gorilla/websocket` の GO-2026-6278。どちらも WebSocket のライブラリ）は出なくなった。
+- **既知の脆弱性（2026-12-27、`govulncheck` v1.11.0（DB は 2026-12-16 の更新）の `-mode=binary` で、イメージの中の `/usr/local/bin/cloudflared`（linux/amd64）を調べた）**: 呼び出しているものはなし。含まれるモジュールには 1 件ある（`github.com/gobwas/ws` v1.5.0 の GO-2026-7150。v1.6.0 で修正）が、該当するコードは使われていない。
+- **`2026.12.0` からの主な変更**: Cloudflare との接続に TLS 1.3 が必須になった。起動時に `api.cftunnel.com` から接続の情報を取る機能が入った（Cloudflare 側で段階的に有効になる）。公開のアドレスへの HTTPS なので、`cloudflared-egress` の変更は要らない。
 - **影響の見積もり**: webhook の転送（HTTP の POST）では WebSocket を使わない。Tunnel の規則は `/webhooks/github` 以外を 404 にする。
 - **手元で使う `cloudflared`**（Tunnel を作る `login`・`create`・`route dns`）は、運用者が Cloudflare のドキュメントの「Downloads」から入手し、リリースの SHA-256 と照合する（[deploy/verify/kind/README.md](../deploy/verify/kind/README.md) §11.1）。リポジトリには入れない。
 - **更新の方針**: 修正版が出たら、ダイジェストを上げて同じ確認をやり直す。
