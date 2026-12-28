@@ -51,6 +51,10 @@ metadata:
   namespace: statecairn
 spec:
   type: NodePort
+  # 監査ログとサインインの回数制限に接続元の IP を使うので、SNAT させない
+  # （既定の Cluster ではノードのアドレスになる）。ノードは 1 つなので、
+  # 転送先がノード内に限られても困らない。
+  externalTrafficPolicy: Local
   ports:
     - name: http
       port: 8080
