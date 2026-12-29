@@ -1,5 +1,5 @@
 // Package depcheck checks that the Go modules the repository requires are
-// the ones docs/dependencies.md lists.
+// the ones docs/about/dependencies.md lists.
 // An update that brings in a new module, even an indirect one, is an
 // addition under 's dependency rules, so it fails here until the
 // owner approves it and the module is added to the list. Versions are not
@@ -78,7 +78,7 @@ func listed(doc, name string) ([]string, error) {
 }
 
 func TestModulesAreListed(t *testing.T) {
-	b, err := os.ReadFile(filepath.Join(root, "docs", "dependencies.md"))
+	b, err := os.ReadFile(filepath.Join(root, "docs", "about", "dependencies.md"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -86,7 +86,7 @@ func TestModulesAreListed(t *testing.T) {
 	for _, name := range []string{"go.mod", "tools/go.mod"} {
 		want, err := listed(doc, name)
 		if err != nil {
-			t.Fatalf("docs/dependencies.md: %v", err)
+			t.Fatalf("docs/about/dependencies.md: %v", err)
 		}
 		got, err := required(filepath.Join(root, filepath.FromSlash(name)))
 		if err != nil {
@@ -97,12 +97,12 @@ func TestModulesAreListed(t *testing.T) {
 		}
 		for _, m := range got {
 			if !slices.Contains(want, m) {
-				t.Errorf("%s requires %s, which docs/dependencies.md does not list. A new module, even an indirect one, needs approval first; record it there and add it to the list.", name, m)
+				t.Errorf("%s requires %s, which docs/about/dependencies.md does not list. A new module, even an indirect one, needs approval first; record it there and add it to the list.", name, m)
 			}
 		}
 		for _, m := range want {
 			if !slices.Contains(got, m) {
-				t.Logf("docs/dependencies.md lists %s for %s, which no longer requires it", m, name)
+				t.Logf("docs/about/dependencies.md lists %s for %s, which no longer requires it", m, name)
 			}
 		}
 	}

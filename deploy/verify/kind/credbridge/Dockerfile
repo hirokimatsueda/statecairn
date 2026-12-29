@@ -5,7 +5,7 @@
 #   docker build -f deploy/verify/kind/credbridge/Dockerfile -t localhost:5001/statecairn-credbridge .
 #
 # The base images are the same, pinned by digest, as the statecairn images
-# (Dockerfile, docs/dependencies.md). The result is a static Go binary on
+# (Dockerfile, docs/about/dependencies.md). The result is a static Go binary on
 # distroless static (nonroot, UID 65532).
 
 FROM --platform=$BUILDPLATFORM golang:1.27.5@sha256:69a66737734b5ce5a8fd0d5f4a6f2cfa052d4c5771d9617947b0603680551deb AS build

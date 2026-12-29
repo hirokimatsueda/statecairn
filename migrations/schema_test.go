@@ -108,7 +108,7 @@ func TestNameConstraints(t *testing.T) {
 }
 
 // The application's role may append to the audit log and read it, but not
-// change or remove entries (docs/security/threat-model.md T-8).
+// change or remove entries (docs/about/threat-model.md T-8).
 func TestAuditLogIsAppendOnlyForApplication(t *testing.T) {
 	conn := migrated(t)
 	mustExec(t, conn, "INSERT INTO audit_log (principal_id, action, target_type, target_id, outcome) VALUES ('system', 'test.seed', 'test', 'x', 'success')")

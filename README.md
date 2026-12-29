@@ -106,7 +106,7 @@ statecairn is for teams that want to use the `cloud` block on infrastructure the
 ### 2. Few dependencies
 
 - The code is Go, mostly the standard library. The Kubernetes and GitHub APIs are called directly with `net/http`, and the UI is embedded static HTML with no frontend build.
-- Only three external modules are allowed, each approved and recorded with its reason in [`docs/dependencies.md`](docs/dependencies.md):
+- Only three external modules are allowed, each approved and recorded with its reason in [`docs/about/dependencies.md`](docs/about/dependencies.md):
   - the Postgres driver (pgx)
   - ProtonMail/go-crypto, only to check the signatures of Terraform releases when an operator registers a version
   - parts of the AWS SDK for Go v2 (KMS, S3 and STS), imported by a single package. Tests check these boundaries.
@@ -116,13 +116,13 @@ statecairn is for teams that want to use the `cloud` block on infrastructure the
 
 statecairn supports one choice for each part, so that there is less to consider, test and keep secure.
 
-- **CLI:** Terraform only, for the versions listed in [`docs/compat-matrix.md`](docs/compat-matrix.md). OpenTofu is not supported.
+- **CLI:** Terraform only, for the versions listed in [`docs/reference/compat-matrix.md`](docs/reference/compat-matrix.md). OpenTofu is not supported.
 - **VCS:** github.com through a GitHub App. GitHub Enterprise Server and other VCS hosts are not supported.
 - **Platform:** AWS EKS with RDS Postgres, KMS and S3. AWS credentials come from EKS Pod Identity; static access keys are not allowed. A single-node k3s cluster for a home or small organization is also supported, and still uses KMS and S3.
 
 ## What you trust, and what it costs
 
-statecairn defends against the users of its teams and against the Internet. It does not defend against the people and services below; read this before you decide whether it fits. The details, and the risks that remain, are in the [threat model](docs/security/threat-model.md) (§2 and §7).
+statecairn defends against the users of its teams and against the Internet. It does not defend against the people and services below; read this before you decide whether it fits. The details, and the risks that remain, are in the [threat model](docs/about/threat-model.md) (§2 and §7).
 
 ### What you trust
 
@@ -193,7 +193,7 @@ Each of these makes statecairn less convenient on purpose.
 - Workspace variables, approval policies, and a GitHub App integration (plans on pull requests, applies on merge, and scheduled drift checks that plan the latest push)
 - A web UI to browse workspaces, runs, logs and variables, to approve, confirm or discard runs, and to start a run on the latest push to a GitHub-linked workspace
 
-Remote execution and the GitHub integration have not yet been verified in a real EKS environment. Compatibility is judged by tests that run the real `terraform` binary; the versions covered are listed in [`docs/compat-matrix.md`](docs/compat-matrix.md).
+Remote execution and the GitHub integration have not yet been verified in a real EKS environment. Compatibility is judged by tests that run the real `terraform` binary; the versions covered are listed in [`docs/reference/compat-matrix.md`](docs/reference/compat-matrix.md).
 
 **Known limitation:** in remote runs, modules from private Git repositories can be installed only from GitHub repositories registered for the organization (`statecairn-api add-module-repo`); modules from public Git repositories can be installed from anywhere over HTTPS.
 
@@ -202,13 +202,13 @@ Remote execution and the GitHub integration have not yet been verified in a real
 The documents for operators and users are written in Japanese. Design notes and review records are kept outside this repository.
 
 - Documentation index (in Japanese): [`docs/README.md`](docs/README.md)
-- Compatibility research: [`docs/compat-matrix.md`](docs/compat-matrix.md)
-- Threat model: [`docs/security/threat-model.md`](docs/security/threat-model.md)
-- Deploying to EKS: [`docs/operations/kubernetes.md`](docs/operations/kubernetes.md)
-- Incident response: [`docs/operations/incident-response.md`](docs/operations/incident-response.md)
-- Database backups and restore: [`docs/operations/db-restore.md`](docs/operations/db-restore.md)
-- Roles and `terraform init` (for users): [`docs/operations/roles.md`](docs/operations/roles.md)
-- Managing settings, roles and variables from a file: [`docs/operations/config-as-code.md`](docs/operations/config-as-code.md)
+- Compatibility research: [`docs/reference/compat-matrix.md`](docs/reference/compat-matrix.md)
+- Threat model: [`docs/about/threat-model.md`](docs/about/threat-model.md)
+- Deploying to EKS: [`docs/install/kubernetes.md`](docs/install/kubernetes.md)
+- Incident response: [`docs/operate/incident-response.md`](docs/operate/incident-response.md)
+- Database backups and restore: [`docs/operate/db-restore.md`](docs/operate/db-restore.md)
+- Roles and `terraform init` (for users): [`docs/use/roles.md`](docs/use/roles.md)
+- Managing settings, roles and variables from a file: [`docs/admin/config-as-code.md`](docs/admin/config-as-code.md)
 
 ## Goals
 
@@ -221,7 +221,7 @@ The documents for operators and users are written in Japanese. Design notes and 
 - Reproducing every feature of HCP Terraform or Terraform Enterprise.
 - Supporting OpenTofu, GitHub Enterprise Server, other VCS hosts, or other clouds for state encryption and storage.
 - Managing statecairn itself through a web UI or an HTTP API.
-- Offering statecairn as a hosted service to other organizations. For Terraform's license, see [`docs/legal/terraform-license.md`](docs/legal/terraform-license.md).
+- Offering statecairn as a hosted service to other organizations. For Terraform's license, see [`docs/about/terraform-license.md`](docs/about/terraform-license.md).
 
 ## Trademarks
 

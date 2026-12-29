@@ -1,5 +1,5 @@
 # AWS の結合テスト（internal/awsapi の -tags awsint）用のリソース。
-# 手順は docs/operations/aws-integration-test.md。テストが終わったら destroy する。
+# 手順は docs/contributing/aws-integration-test.md。テストが終わったら destroy する。
 #
 # 作るもの:
 #   - KMS の対称鍵1つとエイリアス
@@ -169,7 +169,7 @@ resource "aws_s3_bucket_policy" "test" {
 #
 # コンプライアンスモードの保持期間（1日）の間は、書いたオブジェクトをだれも
 # 消せない。そのため、このバケットの destroy は、テストの翌日以降でないと
-# 成功しない（手順は docs/operations/aws-integration-test.md）。
+# 成功しない（手順は docs/contributing/aws-integration-test.md）。
 
 variable "audit_bucket" {
   description = "監査ログの書き出し先（Object Lock）のバケットも作るか"

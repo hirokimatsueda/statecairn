@@ -3,7 +3,7 @@ name: images
 # API とランナーのイメージ（amd64 と arm64 で 1 つのダイジェスト）が
 # Dockerfile からビルドできることを確かめる。push はしない。statecairn は
 # イメージを配布せず、利用者が deploy/release/build.sh で各自ビルドする
-# （docs/legal/image-licenses.md §1）。同じコミットからは、手元で作っても
+# （docs/about/image-licenses.md §1）。同じコミットからは、手元で作っても
 # 同じダイジェストになる。
 # 対象は、Dockerfile、ビルドのスクリプト、このファイルを変える PR。
 on:

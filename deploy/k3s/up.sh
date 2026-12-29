@@ -33,7 +33,7 @@ if [ -f ../k3s-github/local/github.env ]; then
 	github=true
 fi
 
-# Slack への通知（docs/operations/notifications.md）。Secret statecairn-slack が
+# Slack への通知（docs/install/notifications.md）。Secret statecairn-slack が
 # あれば、通知の部品（../components/slack）を足したオーバーレイを
 # ../local/k3s/ に作って当てる。kustomize は、オーバーレイが自分を含む
 # ディレクトリを参照するのを循環として拒むので、deploy/k3s の外に置く。
@@ -43,7 +43,7 @@ fi
 slack=false
 # 中身は読み出さず、キーがあれば ok とだけ出させる。
 if out=$(kubectl -n statecairn get secret statecairn-slack -o 'go-template={{with .data}}{{if index . "webhooks.json"}}ok{{end}}{{end}}' 2>&1); then
-	[ "$out" = ok ] || { echo "Secret statecairn-slack にキー webhooks.json がない（--from-file=webhooks.json=<ファイル> で作る。docs/operations/notifications.md §3）" >&2; exit 2; }
+	[ "$out" = ok ] || { echo "Secret statecairn-slack にキー webhooks.json がない（--from-file=webhooks.json=<ファイル> で作る。docs/install/notifications.md §3）" >&2; exit 2; }
 	slack=true
 else
 	case "$out" in

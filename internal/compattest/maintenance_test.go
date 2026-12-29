@@ -125,7 +125,7 @@ func TestMaintenanceRefusesWorkspaceCreation(t *testing.T) {
 // A local apply that is under way when maintenance mode is turned on
 // cannot save its State: the CLI writes errored.tfstate and keeps the
 // lock. Once the mode is off, the user releases the lock and pushes the
-// file (docs/operations/incident-response.md §2).
+// file (docs/operate/incident-response.md §2).
 func TestMaintenanceStateOfLocalApply(t *testing.T) {
 	e := newEnv(t)
 	wsID := e.seedLocalWorkspace("ws-local")

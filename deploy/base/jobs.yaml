@@ -1,6 +1,6 @@
 # デプロイのたびに走らせる Job（kubernetes.md §7）。Job は
 # 作り直せないので、デプロイの前に消すか、オーバーレイで名前に版を付ける
-# （docs/operations/kubernetes.md）。
+# （docs/install/kubernetes.md）。
 #
 # migrate はマイグレーション用のロール（statecairn-database の
 # migrate-url）、sync-tool-versions は版の登録用のロール（toolsync-url）

@@ -338,7 +338,7 @@ const (
 // connectWait is connect for the deploy Jobs. A new Pod may start before
 // the network plugin allows its traffic (Kubernetes docs, Network
 // Policies, "Pod lifecycle"; seen on k3s, where the first connection of
-// a Job was refused for a few seconds: docs/operations/k3s.md), so a
+// a Job was refused for a few seconds: docs/install/k3s.md), so a
 // failure to reach the server is tried again for a while. Other failures
 // (authentication, a bad connection string) are returned at once.
 func connectWait(ctx context.Context, stderr io.Writer) (*pgx.Conn, error) {

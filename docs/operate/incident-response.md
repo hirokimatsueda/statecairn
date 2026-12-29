@@ -3,7 +3,7 @@
 statecairn の資格情報や配布物が侵害された（その疑いがある）ときに、運用者が行うことをまとめる。HCSEC-2026-64（HashiCorp の CI と HCP Terraform への不正アクセス）を受けて作った。
 
 - 対象: EKS（kubernetes.md）と k3s（k3s.md）。
-- 前提資料: [threat-model.md](../security/threat-model.md)、[release.md](release.md)。
+- 前提資料: [threat-model.md](../about/threat-model.md)、[release.md](../contributing/release.md)。
 - 凡例: **[未検証]** は、手順として書いたが、まだ通しで試していないもの。演習で確かめたら、§7 に記録して印を外す。
 
 ---
@@ -140,7 +140,7 @@ statecairn-api revoke-all-tokens [-sessions] -confirm   # 利用者とチーム�
 
 ### 4.7 statecairn のソース・イメージ
 
-statecairn はイメージを配布しない。運用者は、タグのコミットから各自ビルドする（release.md、legal/image-licenses.md）。
+statecairn はイメージを配布しない。運用者は、タグのコミットから各自ビルドする（release.md、about/image-licenses.md）。
 
 1. 動いているイメージのコミットを、ラベル `org.opencontainers.image.revision` で確かめる（`docker buildx imagetools inspect --raw` などで設定を読む）。そのコミットが、ビルドしたつもりのタグのコミットで、main の履歴にあること（`git merge-base --is-ancestor <コミット> origin/main`）を確かめる。タグを作れるのはオーナーだけ（release.md の「前提」）。
 2. 疑わしければ、レジストリ（EKS）やノード（k3s）に残した前の版のイメージのダイジェストで、`prepare.sh`（k3s）またはオーバーレイ（EKS）を書き換えて、デプロイし直す。残していなければ、前の版のタグのコミットからビルドし直す（Alpine のパッケージが消えていると失敗する。kubernetes.md §5）。

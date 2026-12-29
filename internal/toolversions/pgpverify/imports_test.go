@@ -17,7 +17,7 @@ const (
 )
 
 // TestDependencyBoundary keeps OpenPGP out of the API server and the
-// runner (docs/dependencies.md): none of their
+// runner (docs/about/dependencies.md): none of their
 // packages may depend on go-crypto, even indirectly.
 func TestDependencyBoundary(t *testing.T) {
 	goBin, err := exec.LookPath("go")

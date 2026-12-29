@@ -1,8 +1,8 @@
 # 運用手順書: DB のバックアップと戻し方
 
 - 対象:
-  - §1〜§3 は k3s（[k3s.md](k3s.md)）。
-  - §4（戻したときの食い違いの直し方）は、k3s と EKS（RDS から戻したとき。[kubernetes.md](kubernetes.md) §2.4）に共通。
+  - §1〜§3 は k3s（[k3s.md](../install/k3s.md)）。
+  - §4（戻したときの食い違いの直し方）は、k3s と EKS（RDS から戻したとき。[kubernetes.md](../install/kubernetes.md) §2.4）に共通。
 - **[要確認]** の付いた手順は、まだ一度も通しで行っていない。最初の訓練（§5）で確かめ、結果をこの文書に書いて印を外す。
 
 ---
@@ -164,7 +164,7 @@ cat audit/*.jsonl | jq -c 'select(.occurred_at >= "2026-12-14T17:00:00")' > afte
 
    - 利用者は `terraform login` をやり直す。チームのトークンは `create-team-token` で作り直す（[incident-response.md](incident-response.md) §4.1）。
 2. **チーム、役割、設定**:
-   - 設定ファイルで管理していれば、`config-plan -f …` で差分を見て、`config-apply -f …` で戻す。変数は `config-vars`（[config-as-code.md](config-as-code.md)）。
+   - 設定ファイルで管理していれば、`config-plan -f …` で差分を見て、`config-apply -f …` で戻す。変数は `config-vars`（[config-as-code.md](../admin/config-as-code.md)）。
    - 管理していなければ、`after-t.jsonl` から `team.*`、`project_role.*`、`workspace_role.*` などを探し、管理コマンドで同じ変更をやり直す。
 
      ```sh
@@ -202,7 +202,7 @@ cat audit/*.jsonl | jq -c 'select(.occurred_at >= "2026-12-14T17:00:00")' > afte
 
 ### 4.3 EKS（RDS から戻したとき）
 
-- RDS から戻す操作そのものは、AWS の手順に従う（statecairn のモジュールの外。[kubernetes.md](kubernetes.md) §2.4）。
+- RDS から戻す操作そのものは、AWS の手順に従う（statecairn のモジュールの外。[kubernetes.md](../install/kubernetes.md) §2.4）。
 - 戻した DB に API をつなぐ前に、§3.4 と同じく保守の状態にし（管理コマンドを DB に届く端末から）、§4 を行う。§4.2 の 3 は、API を保守の状態のまま、戻した DB につないで起こしてから行う。
 
 ---

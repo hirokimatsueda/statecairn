@@ -4,7 +4,7 @@ package awsapi
 
 // Integration test against real KMS and S3. It is
 // run by hand with temporary credentials (for example from IAM Identity
-// Center) in the environment; see docs/operations/aws-integration-test.md.
+// Center) in the environment; see docs/contributing/aws-integration-test.md.
 // Only this test reads credentials from environment variables; production
 // code reads them from the Pod Identity agent only.
 
@@ -28,7 +28,7 @@ func intEnv(t *testing.T, name string) string {
 	t.Helper()
 	v := os.Getenv(name)
 	if v == "" {
-		t.Fatalf("%s is not set (docs/operations/aws-integration-test.md)", name)
+		t.Fatalf("%s is not set (docs/contributing/aws-integration-test.md)", name)
 	}
 	return v
 }
@@ -117,7 +117,7 @@ func TestIntegrationS3(t *testing.T) {
 		t.Fatal(err)
 	}
 	// 404 needs s3:ListBucket; without it S3 answers 403
-	// (docs/operations/aws-integration-test.md grants it for this check).
+	// (docs/contributing/aws-integration-test.md grants it for this check).
 	if _, err := c.Get(ctx, key, 1); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("Get after Delete: %v", err)
 	}

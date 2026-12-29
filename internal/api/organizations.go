@@ -33,7 +33,7 @@ func (s *server) readableOrganization(ctx context.Context, r *http.Request) (org
 
 // entitlementAttrs are the entitlements of every organization. The CLI
 // uses this endpoint to check that the organization exists, and reads
-// only operations (docs/compat-matrix.md O-1): when it is false, the CLI
+// only operations (docs/reference/compat-matrix.md O-1): when it is false, the CLI
 // runs every operation locally. The other entitlements are not sent; the
 // client decodes a missing attribute as false.
 type entitlementAttrs struct {

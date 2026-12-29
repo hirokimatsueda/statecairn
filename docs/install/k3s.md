@@ -57,7 +57,7 @@ ServiceAccount の署名鍵を入れ替えたら、2. の `apply` をやり直�
 
 ## 4. イメージ
 
-**statecairn はイメージを配布しない**（legal/image-licenses.md）。リリースのタグのコミットから `deploy/release/build.sh` で各自ビルドし、OCI のアーカイブ（1 つのファイル）にして、k3s のノードに直接取り込む。レジストリも、pull 用の認証情報も要らない。ビルドの前提（必要なもの、更新、ビルドしたものを残すこと）は kubernetes.md §5 と同じ。
+**statecairn はイメージを配布しない**（about/image-licenses.md）。リリースのタグのコミットから `deploy/release/build.sh` で各自ビルドし、OCI のアーカイブ（1 つのファイル）にして、k3s のノードに直接取り込む。レジストリも、pull 用の認証情報も要らない。ビルドの前提（必要なもの、更新、ビルドしたものを残すこと）は kubernetes.md §5 と同じ。
 
 1. Docker のある端末で、リポジトリの最上位でビルドする（ノードに Docker は要らない）。`OCI_NAME` は、アーカイブに書くイメージの名前。k3s は名前のないアーカイブを取り込まない（下の観測）。
 
@@ -95,7 +95,7 @@ ServiceAccount の署名鍵を入れ替えたら、2. の `apply` をやり直�
 
 ## 5. デプロイ
 
-`prepare.sh` が環境変数を組み立てる。一つ一つの意味と既定は [configuration.md](configuration.md)。
+`prepare.sh` が環境変数を組み立てる。一つ一つの意味と既定は [configuration.md](../reference/configuration.md)。
 
 ```sh
 TF_DIR=<§3 の構成> deploy/k3s/prepare.sh <API のイメージ@sha256:…> <ランナーのイメージ@sha256:…> <LAN のホスト名か IP>
@@ -201,7 +201,7 @@ deploy/k3s/up.sh
 | CA の更新 | 10 年。入れ替えるときは CLI の利用者の `SSL_CERT_FILE` も配り直す |
 | ServiceAccount の署名鍵の入れ替え | §3 の最後 |
 | 新しいチーム（Project）を迎える | kubernetes.md §6.4 の順番（ServiceAccount と IAM ロールは §5 の `runner-setup`） |
-| Postgres のバックアップ | 毎日 UTC の 18:00 に CronJob `statecairn-backup` が取り、暗号化してバックアップ用バケットに置く。確かめ方、手で取る方法、戻し方、訓練は [db-restore.md](db-restore.md)。読み取り専用のユーザー `statecairn_backup` は `up.sh` が作る |
+| Postgres のバックアップ | 毎日 UTC の 18:00 に CronJob `statecairn-backup` が取り、暗号化してバックアップ用バケットに置く。確かめ方、手で取る方法、戻し方、訓練は [db-restore.md](../operate/db-restore.md)。読み取り専用のユーザー `statecairn_backup` は `up.sh` が作る |
 | プロバイダの依存ロックファイル | 既定ですべての Workspace で必須（kubernetes.md §6.3）。外すときは `deploy/k3s/admin.sh set-provider-lock -workspace ws-… -required false` |
 | GitHub の webhook | §5.1。Tunnel の認証情報や App の秘密を作り直したら、Secret を作り直して `deploy/k3s/up.sh`（API と `statecairn-cloudflared` を入れ替える） |
 | Slack への通知 | Secret `statecairn-slack` を作って `deploy/k3s/up.sh`（[notifications.md](notifications.md)）。宛先を変えたら Secret を置き換えて `up.sh` |

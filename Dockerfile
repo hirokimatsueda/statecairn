@@ -26,7 +26,7 @@
 # without a linux_arm64 build cannot be installed.
 #
 # The base images are pinned by digest, the runner's packages by version
-# (docs/dependencies.md): a newer package in the repository fails the
+# (docs/about/dependencies.md): a newer package in the repository fails the
 # build until its version is updated here. Use the built images by digest
 # too.
 

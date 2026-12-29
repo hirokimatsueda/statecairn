@@ -17,14 +17,14 @@ import (
 )
 
 // terraformVersion is the CLI version the compatibility tests target
-// (docs/compat-matrix.md §0).
+// (docs/reference/compat-matrix.md §0).
 const terraformVersion = "1.17.1"
 
 // terraformZipSHA256 pins the release archives. The values come from
 // terraform_1.17.1_SHA256SUMS, whose OpenPGP signature was verified on
 // 2026-11-22 against the HashiCorp Security key
 // C874 011F 0AB4 0511 0D02 1055 3436 5D94 72D7 468F
-// (docs/dependencies.md). Update them only in a reviewed change.
+// (docs/about/dependencies.md). Update them only in a reviewed change.
 var terraformZipSHA256 = map[string]string{
 	"linux_amd64": "4638628058e71a55212b1c563712eac03b902128f40740f3dc8174df12135061",
 	"linux_arm64": "988e950a1c23058093b0e66ab2d5fb53fc18345ecfbd5871acf51dbac9325edd",

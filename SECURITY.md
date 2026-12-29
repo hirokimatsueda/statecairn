@@ -30,8 +30,8 @@ This project is run by one person, so the following are targets, not promises.
 ## Out of scope
 
 - Vulnerabilities in software or services other than statecairn, such as Terraform itself, Terraform providers, GitHub or AWS. Report them to their providers
-- Risks that [`docs/security/threat-model.md`](docs/security/threat-model.md) explicitly accepts as residual (for example, user code running in a runner taking out the information that its run received). A report is in scope, however, when the impact goes beyond what the document describes
+- Risks that [`docs/about/threat-model.md`](docs/about/threat-model.md) explicitly accepts as residual (for example, user code running in a runner taking out the information that its run received). A report is in scope, however, when the impact goes beyond what the document describes
 
 ## Security by design
 
-Threats and their mitigations are described in [`docs/security/threat-model.md`](docs/security/threat-model.md) (in Japanese).
+Threats and their mitigations are described in [`docs/about/threat-model.md`](docs/about/threat-model.md) (in Japanese).

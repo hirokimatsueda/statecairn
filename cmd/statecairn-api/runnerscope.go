@@ -18,7 +18,7 @@ import (
 // runSetRunnerScope sets whether a workspace's runner Jobs use its
 // project's ServiceAccounts or its own.
 // Only the organization's owners run administrative commands, so
-// this is the owners' setting (docs/security/threat-model.md T6).
+// this is the owners' setting (docs/about/threat-model.md T6).
 func runSetRunnerScope(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	fs := flag.NewFlagSet("set-runner-scope", flag.ContinueOnError)
 	fs.SetOutput(stderr)
