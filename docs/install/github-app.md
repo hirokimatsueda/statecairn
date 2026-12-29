@@ -53,7 +53,7 @@ STATECAIRN_GITHUB_ALLOWED_ORGS=<検証用の Organization の login 名>:<その
 statecairn-api serve
 ```
 
-Organization の数値 ID がわからなければ、下の `link-team` を仮の ID（例: `1`）で実行する。ID が違えば「the installation on <login> belongs to account <数値 ID>, not 1」というエラーになり、App のインストール先の数値 ID がわかる。
+Organization の数値 ID がわからなければ、下の `link-team` を仮の ID（例: `1`）で実行する。ID が違えば `the installation on <login> belongs to account <数値 ID>, not 1` というエラーになり、App のインストール先の数値 ID がわかる。
 
 チームの同期を確かめるため、statecairn のチームを GitHub のチームに対応づけておく。
 
