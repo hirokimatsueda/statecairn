@@ -1,4 +1,4 @@
-# デプロイのたびに走らせる Job（kubernetes.md §7）。Job は
+# デプロイのたびに走らせる Job（kubernetes.md §6.2）。Job は
 # 作り直せないので、デプロイの前に消すか、オーバーレイで名前に版を付ける
 # （docs/install/kubernetes.md）。
 #

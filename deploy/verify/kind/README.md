@@ -106,7 +106,7 @@ resource "terraform_data" "example" {
 }
 ```
 
-`terraform init` で Workspace ができたら、ランナーの ServiceAccount を作る（運用手順書 §7。IAM ロールとの対応づけはしない）。
+`terraform init` で Workspace ができたら、ランナーの ServiceAccount を作る（[runner-credentials.md](../../../docs/admin/runner-credentials.md) §1。IAM ロールとの対応づけはしない）。
 
 ```sh
 ws=$(kubectl --context kind-statecairn -n statecairn-db exec statefulset/postgres -- \
@@ -151,7 +151,7 @@ terraform apply
 
 ## 9. 注意
 
-- **管理コマンドは `kubectl exec` で実行する**（`admin.sh`）。運用手順書 §6.3 は本番では exec を使わないとしているが、この環境は手元だけの検証用なので、Go を手元に入れずに済む方法を選んだ。bootstrap のトークンは標準出力に出るので、ファイルにだけ残す。
+- **管理コマンドは `kubectl exec` で実行する**（`admin.sh`）。[organization.md](../../../docs/admin/organization.md) §1 は本番では exec を使わないとしているが、この環境は手元だけの検証用なので、Go を手元に入れずに済む方法を選んだ。bootstrap のトークンは標準出力に出るので、ファイルにだけ残す。
 - `sync-tool-versions` が終わる前は、Workspace を作れない（503 が返り、CLI は黙って再試行を続ける）。`deploy.sh` はこの順序を守る。
 - kind の既定の CNI が NetworkPolicy を強制するかは確かめていない。この環境で NetworkPolicy の確認はしない。
 - Windows の Git Bash で curl を使うと、`localhost` への TLS が失敗することがある。`C:/Windows/System32/curl.exe` を使う。

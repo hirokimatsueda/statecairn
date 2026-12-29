@@ -11,7 +11,7 @@ data:
   STATECAIRN_STATE_BUCKET: statecairn-state-example
   STATECAIRN_STATE_KMS_KEY_ID: arn:aws:kms:ap-northeast-1:111122223333:alias/statecairn-state
   STATECAIRN_SECRETS_KMS_KEY_ID: arn:aws:kms:ap-northeast-1:111122223333:alias/statecairn-secrets
-  # Google Cloud の認証を使う場合だけ（運用手順書 §7.1）。
+  # Google Cloud の認証を使う場合だけ（docs/admin/runner-credentials.md §2）。
   # STATECAIRN_TOKEN_KMS_KEY_ID: arn:aws:kms:ap-northeast-1:111122223333:alias/statecairn-token
   STATECAIRN_AUDIT_BUCKET: statecairn-audit-example
   # ALB のサブネット（X-Forwarded-For を信じる範囲）。

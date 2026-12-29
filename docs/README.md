@@ -25,11 +25,16 @@ statecairn の文書を、読む人とやりたいことから引くための入
 
 | やりたいこと | 文書 |
 |---|---|
-| 最初の Organization を作る | [install/kubernetes.md](install/kubernetes.md) §6.3 |
-| 新しいチーム（Project）を迎える | [install/kubernetes.md](install/kubernetes.md) §6.4 |
+| 最初の Organization を作る | [admin/organization.md](admin/organization.md) §1 |
+| 新しいチーム（Project）を迎える | [admin/onboarding.md](admin/onboarding.md) |
+| チームを作り、役割を与える、CI 用のトークンを発行する | [admin/organization.md](admin/organization.md) §2 |
+| apply に承認を必須にする | [admin/organization.md](admin/organization.md) §3 |
+| Run の同時実行数を変える | [admin/organization.md](admin/organization.md) §4 |
+| 依存ロックファイルの必須を Workspace ごとに外す | [admin/organization.md](admin/organization.md) §5 |
+| State を過去の版に戻す | [admin/organization.md](admin/organization.md) §6 |
 | 設定、役割、変数を、リポジトリのファイルで管理する | [admin/config-as-code.md](admin/config-as-code.md) |
-| Run に AWS の権限を与える（IAM ロールの対応づけ） | [install/kubernetes.md](install/kubernetes.md) §7 |
-| Run に Google Cloud の権限を与える | [install/kubernetes.md](install/kubernetes.md) §7.1 |
+| Run に AWS の権限を与える（IAM ロールの対応づけ） | [admin/runner-credentials.md](admin/runner-credentials.md) §1 |
+| Run に Google Cloud の権限を与える | [admin/runner-credentials.md](admin/runner-credentials.md) §2 |
 | リポジトリの対応づけを、Project の管理者に任せる | [install/github-app.md](install/github-app.md) §7 |
 
 ## 構築する（install/）

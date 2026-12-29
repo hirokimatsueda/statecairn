@@ -86,7 +86,7 @@ kubectl -n statecairn logs deploy/statecairn-api | grep "serving the runner API"
 
 ## 4. Organization、CLI、ランナーのロール
 
-管理コマンドは手元から DB につないで動かす（運用手順書 §6.3。トークンを Job のログに残さない）。
+管理コマンドは手元から DB につないで動かす（[organization.md](../../../docs/admin/organization.md) §1。トークンを Job のログに残さない）。
 
 ```sh
 # 別の端末で
