@@ -207,6 +207,7 @@ The documents for operators and users are written in Japanese. Design notes and 
 - Deploying to EKS: [`docs/install/kubernetes.md`](docs/install/kubernetes.md)
 - Incident response: [`docs/operate/incident-response.md`](docs/operate/incident-response.md)
 - Database backups and restore: [`docs/operate/db-restore.md`](docs/operate/db-restore.md)
+- Getting started (for users): [`docs/use/getting-started.md`](docs/use/getting-started.md)
 - Roles and `terraform init` (for users): [`docs/use/roles.md`](docs/use/roles.md)
 - Managing settings, roles and variables from a file: [`docs/admin/config-as-code.md`](docs/admin/config-as-code.md)
 

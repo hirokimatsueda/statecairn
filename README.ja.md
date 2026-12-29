@@ -205,6 +205,7 @@ flowchart LR
 - EKS へのデプロイ: [`docs/install/kubernetes.md`](docs/install/kubernetes.md)
 - インシデントの対応: [`docs/operate/incident-response.md`](docs/operate/incident-response.md)
 - DB のバックアップと戻し方: [`docs/operate/db-restore.md`](docs/operate/db-restore.md)
+- はじめての init と plan（利用者向け）: [`docs/use/getting-started.md`](docs/use/getting-started.md)
 - 役割と `terraform init`（利用者向け）: [`docs/use/roles.md`](docs/use/roles.md)
 
 ## 目標

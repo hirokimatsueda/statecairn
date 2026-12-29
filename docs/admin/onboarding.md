@@ -16,6 +16,7 @@
    - Project 用の GitHub App を割り当てる（[github-app.md](../install/github-app.md) §7）。その後は、Project の admin が UI で Workspace を作り、対応づける。
    - 割り当てない場合、owner が `link-github-repo` で対応づける（[kubernetes.md](../install/kubernetes.md) §6.1）。
 7. チームに伝えること:
+   - はじめての手順（[getting-started.md](../use/getting-started.md)）
    - 役割と `terraform init`（[roles.md](../use/roles.md)）
    - 変更の依頼の流れ（[config-as-code.md](config-as-code.md) §4）
    - 変数を手元から反映する方法（[config-as-code.md](config-as-code.md) §3.4）
