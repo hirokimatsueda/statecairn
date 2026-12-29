@@ -16,7 +16,7 @@ import (
 
 // loginInput answers the CLI's two prompts: the consent to store a token,
 // then the token itself (manual token flow, because discovery does not
-// advertise login.v1: docs/compat-matrix.md D-1, D-4).
+// advertise login.v1: docs/reference/compat-matrix.md D-1, D-4).
 func loginInput(token string) []answer {
 	return []answer{{"Enter a value:", "yes"}, {"Token for", token}}
 }

@@ -1,6 +1,6 @@
 # 運用者向け: 環境変数の一覧
 
-statecairn が読む `STATECAIRN_*` の環境変数の一覧。設定の仕方は [kubernetes.md](kubernetes.md)（EKS）と [k3s.md](k3s.md)。
+statecairn が読む `STATECAIRN_*` の環境変数の一覧。設定の仕方は [kubernetes.md](../install/kubernetes.md)（EKS）と [k3s.md](../install/k3s.md)。
 
 - この一覧とコードで名前が揃っていることは、テスト（`internal/envcheck`）で確かめている。コードに変数を足したら、ここにも足す。
 - 秘密（パスワード、鍵、webhook の URL）は、値でなくファイルの場所で渡す（Kubernetes の Secret をマウントする）。例外は `STATECAIRN_DATABASE_URL` で、Secret から環境変数に入れる。

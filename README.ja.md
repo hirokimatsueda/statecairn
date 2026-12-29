@@ -106,7 +106,7 @@ statecairn は、`cloud` ブロックを自分たちで運用する基盤の上�
 ### 2. 依存を最小にする
 
 - コードは Go で、ほとんどが標準ライブラリです。Kubernetes と GitHub の API は `net/http` で直接呼びます。UI は埋め込んだ静的な HTML で、フロントエンドのビルドはありません。
-- 使ってよい外部のモジュールは 3 つだけです。どれも承認を受け、理由とともに [`docs/dependencies.md`](docs/dependencies.md) に記録しています。
+- 使ってよい外部のモジュールは 3 つだけです。どれも承認を受け、理由とともに [`docs/about/dependencies.md`](docs/about/dependencies.md) に記録しています。
   - Postgres のドライバ（pgx）
   - ProtonMail/go-crypto。運用者が Terraform の版を登録するときに、配布物の署名を確かめるためだけに使います
   - AWS SDK for Go v2 の一部（KMS、S3、STS）。import するのは 1 つのパッケージだけです。これらの範囲はテストで確かめています。
@@ -116,13 +116,13 @@ statecairn は、`cloud` ブロックを自分たちで運用する基盤の上�
 
 statecairn は、それぞれの部分で 1 つの選択肢だけに対応します。考えること、テストすること、守るものを減らすためです。
 
-- **CLI:** Terraform だけです。対応する版は [`docs/compat-matrix.md`](docs/compat-matrix.md) にあります。OpenTofu には対応しません。
+- **CLI:** Terraform だけです。対応する版は [`docs/reference/compat-matrix.md`](docs/reference/compat-matrix.md) にあります。OpenTofu には対応しません。
 - **VCS:** GitHub App による github.com だけです。GitHub Enterprise Server と、ほかの VCS には対応しません。
 - **基盤:** AWS EKS と、RDS の Postgres、KMS、S3 です。AWS の認証情報は EKS Pod Identity から取り、静的なアクセスキーは使えません。自宅や小さな組織のための 1 ノードの k3s でも動きます。この場合も KMS と S3 を使います。
 
 ## 何を信用し、何を不便にしたか
 
-statecairn が守る相手は、各チームの利用者とインターネットです。次の人とサービスからは守りません。合うかどうかを決める前に読んでください。詳しい理由と残るリスクは[脅威モデル](docs/security/threat-model.md)の §2 と §7 にあります。
+statecairn が守る相手は、各チームの利用者とインターネットです。次の人とサービスからは守りません。合うかどうかを決める前に読んでください。詳しい理由と残るリスクは[脅威モデル](docs/about/threat-model.md)の §2 と §7 にあります。
 
 ### 信用するもの
 
@@ -191,7 +191,7 @@ flowchart LR
 - Workspace の変数、承認ポリシー、GitHub App の連携（プルリクエストで plan、マージで apply、最新の push を決まった間隔で plan するドリフトの確認）
 - Workspace、Run、ログ、変数を見て、Run を承認、確定、破棄し、GitHub と連携した Workspace では最新の push から Run を始める Web の UI
 
-リモート実行と GitHub の連携は、実際の EKS の環境ではまだ確かめていません。互換性は、本物の `terraform` のバイナリを動かすテストで判定します。対象の版は [`docs/compat-matrix.md`](docs/compat-matrix.md) にあります。
+リモート実行と GitHub の連携は、実際の EKS の環境ではまだ確かめていません。互換性は、本物の `terraform` のバイナリを動かすテストで判定します。対象の版は [`docs/reference/compat-matrix.md`](docs/reference/compat-matrix.md) にあります。
 
 **既知の制限:** リモート実行では、非公開の Git リポジトリのモジュールを入れられるのは、Organization に登録した GitHub のリポジトリ（`statecairn-api add-module-repo`）からだけです。公開の Git リポジトリのモジュールは、HTTPS でどこからでも入れられます。
 
@@ -200,12 +200,12 @@ flowchart LR
 運用者と利用者向けの文書は日本語で書いています。設計メモとレビューの記録は、このリポジトリの外に置いています。
 
 - 文書の索引: [`docs/README.md`](docs/README.md)
-- 互換性の調査: [`docs/compat-matrix.md`](docs/compat-matrix.md)
-- 脅威モデル: [`docs/security/threat-model.md`](docs/security/threat-model.md)
-- EKS へのデプロイ: [`docs/operations/kubernetes.md`](docs/operations/kubernetes.md)
-- インシデントの対応: [`docs/operations/incident-response.md`](docs/operations/incident-response.md)
-- DB のバックアップと戻し方: [`docs/operations/db-restore.md`](docs/operations/db-restore.md)
-- 役割と `terraform init`（利用者向け）: [`docs/operations/roles.md`](docs/operations/roles.md)
+- 互換性の調査: [`docs/reference/compat-matrix.md`](docs/reference/compat-matrix.md)
+- 脅威モデル: [`docs/about/threat-model.md`](docs/about/threat-model.md)
+- EKS へのデプロイ: [`docs/install/kubernetes.md`](docs/install/kubernetes.md)
+- インシデントの対応: [`docs/operate/incident-response.md`](docs/operate/incident-response.md)
+- DB のバックアップと戻し方: [`docs/operate/db-restore.md`](docs/operate/db-restore.md)
+- 役割と `terraform init`（利用者向け）: [`docs/use/roles.md`](docs/use/roles.md)
 
 ## 目標
 
@@ -218,7 +218,7 @@ flowchart LR
 - HCP Terraform や Terraform Enterprise のすべての機能を再現すること。
 - OpenTofu、GitHub Enterprise Server、ほかの VCS、State の暗号化と保管に AWS 以外のクラウドを使うことへの対応。
 - statecairn 自体を Web の UI や HTTP の API で管理すること。
-- statecairn をほかの組織向けのホスティングサービスとして提供すること。Terraform のライセンスについては [`docs/legal/terraform-license.md`](docs/legal/terraform-license.md) を見てください。
+- statecairn をほかの組織向けのホスティングサービスとして提供すること。Terraform のライセンスについては [`docs/about/terraform-license.md`](docs/about/terraform-license.md) を見てください。
 
 ## 商標
 

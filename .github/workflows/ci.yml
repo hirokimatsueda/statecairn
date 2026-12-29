@@ -2,9 +2,10 @@ name: ci
 
 # すべての PR で動き、check・compat・kind・terraform の 4 つのチェックを
 # 必ず出す（ブランチの保護で必須にするため）。文書だけの
-# 変更では、changes のジョブが判定して重いジョブを飛ばす（どのテストも docs/ と
-# *.md を読まない）。ジョブの if で飛ばしたジョブは「Success」になり、必須の
-# チェックでもマージを止めない（GitHub Docs「Using conditions to control job
+# 変更では、changes のジョブが判定して重いジョブを飛ばす。docs/ と *.md を読む
+# テストは docs のジョブが流す（こちらはいつも動く）。ジョブの if で飛ばした
+# ジョブは「Success」になり、必須のチェックでもマージを止めない
+# （GitHub Docs「Using conditions to control job
 # execution」）。paths-ignore でワークフローごと動かさないと、チェックが出ず
 # マージできなくなるので使わない。
 on:
@@ -56,6 +57,26 @@ jobs:
           else
             echo "code=false" >> "$GITHUB_OUTPUT"
           fi
+
+  # docs/ と *.md を読むテスト（リンク切れ、環境変数と依存の一覧、非公開の文書
+  # への参照）。check は文書だけの変更では飛ばされるので、分けていつも動かす。
+  docs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      # check のジョブと同じ（go.mod の toolchain 行の版を使う）。
+      - name: Select Go toolchain from go.mod
+        run: |
+          want="$(sed -n 's/^toolchain //p' go.mod)"
+          test -n "$want"
+          echo "GOTOOLCHAIN=$want" >> "$GITHUB_ENV"
+
+      - name: go test
+        run: go test -count=1 ./internal/linkcheck ./internal/envcheck ./internal/depcheck ./internal/publiccheck
 
   check:
     needs: changes
@@ -255,7 +276,7 @@ jobs:
             -c 'git --version && command -v sed && command -v uname && test "$(id -u)" = 65532 && test ! -e /sbin/apk'
 
       # kind は版を固定して Go のモジュールとして入れる（チェックサム
-      # データベースで照合される。docs/dependencies.md）。ノードのイメージは
+      # データベースで照合される。docs/about/dependencies.md）。ノードのイメージは
       # kind の既定（kind がダイジェストで固定している）。
       - name: Create kind cluster
         if: steps.changes.outputs.run == 'true'
@@ -324,7 +345,7 @@ jobs:
 
       # Slack への通知の部品（deploy/components/slack）を、deploy/k3s/up.sh と
       # 同じ形のオーバーレイで k3s と k3s-github に足して、組み立てとサーバー
-      # 側の検査が通ること（docs/operations/notifications.md）。
+      # 側の検査が通ること（docs/install/notifications.md）。
       - name: k3s overlays with notifications
         if: steps.changes.outputs.run == 'true'
         run: |

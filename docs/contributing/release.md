@@ -1,6 +1,6 @@
 # 運用手順書: リリース（オーナー）
 
-statecairn の版を出す手順。**イメージもバイナリも配布しない**（legal/image-licenses.md §1）。版はタグとソースだけで、利用者はタグのコミットから `deploy/release/build.sh` で各自ビルドする（kubernetes.md §5、k3s.md §4）。
+statecairn の版を出す手順。**イメージもバイナリも配布しない**（about/image-licenses.md §1）。版はタグとソースだけで、利用者はタグのコミットから `deploy/release/build.sh` で各自ビルドする（kubernetes.md §5、k3s.md §4）。
 
 
 ## 前提

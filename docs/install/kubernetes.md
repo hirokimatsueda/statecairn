@@ -80,7 +80,7 @@ kubectl -n statecairn create secret generic statecairn-database \
     - 戻した時点より後に作った版の本体は、S3 に残るが、DB からは見えなくなる。
     - 戻した時点より後に消したもの（Workspace の削除などで消した本体）は、DB には一覧があるのに、S3 では現在の版でなくなっている。バケットのバージョニングで、`state_noncurrent_days` の間は前の版として残る。
   - スナップショットを読める主体は、変数の暗号文と監査ログを読める。スナップショットの共有とコピーの権限を、運用者に限る。
-  - 戻した後の食い違いの直し方は [db-restore.md](db-restore.md) §4（k3s と共通）。RDS から戻すときの順番は同 §4.3。
+  - 戻した後の食い違いの直し方は [db-restore.md](../operate/db-restore.md) §4（k3s と共通）。RDS から戻すときの順番は同 §4.3。
 
 ---
 
@@ -111,7 +111,7 @@ kubectl -n statecairn create secret generic statecairn-database \
 
 ## 5. イメージ
 
-- **statecairn はイメージを配布しない**（legal/image-licenses.md）。リリースのタグのコミットから `deploy/release/build.sh` で各自ビルドし、ノードが pull できる自分のレジストリ（ECR など）に push する。`build.sh` は、amd64 と arm64 を 1 つのイメージ（ダイジェスト 1 つ）にまとめ、固定した BuildKit で、同じコミットから同じダイジェストを作る。
+- **statecairn はイメージを配布しない**（about/image-licenses.md）。リリースのタグのコミットから `deploy/release/build.sh` で各自ビルドし、ノードが pull できる自分のレジストリ（ECR など）に push する。`build.sh` は、amd64 と arm64 を 1 つのイメージ（ダイジェスト 1 つ）にまとめ、固定した BuildKit で、同じコミットから同じダイジェストを作る。
 - 必要なもの: git、Docker（buildx）、レジストリに push できる認証。ビルドは、土台のイメージ（Docker Hub、gcr.io）、Alpine のパッケージ、Go のモジュールを取得するので、インターネットに出られる端末で行う。API とランナーで数分ずつかかる。
 - ECR のリポジトリ（`statecairn-api`、`statecairn-runner`）は先に作っておく。タグを上書きできない設定（tag immutability）を勧める。
 
@@ -145,7 +145,7 @@ deploy/release/build.sh runner v0.3.0 push <アカウント>.dkr.ecr.<リージ�
 
 ## 6. デプロイ
 
-環境変数の一覧（意味、既定、一組で設定するもの）は [configuration.md](configuration.md)。
+環境変数の一覧（意味、既定、一組で設定するもの）は [configuration.md](../reference/configuration.md)。
 
 ### 6.1 オーバーレイ
 
@@ -215,7 +215,7 @@ kubectl -n statecairn wait --for=condition=complete job/statecairn-sync-tool-ver
   - メンバーは、GitHub のチームとの対応づけ（`link-team`）で入る。
   - **権限を分けたトークン**（CI など）は、用途ごとにチームを作って役割を与え、`statecairn-api create-team-token -team team-… [-ttl 2160h] [-description 説明]` で発行する（標準出力に 1 回だけ。既定 30 日、最長 365 日）。失効は `revoke-token`、一覧は `list-tokens -owner team-…`。所有者チームのトークンは Organization 全体の admin になるので、警告が出る。トークンを持つチームを承認ポリシーの承認者にすると、`set-approval-policy` が警告を出す（CI のチームを承認者にしない）
   - チームを消すと、役割とメンバーが消え、そのチームのトークンは失効する。所有者チーム、承認ポリシーの承認者のチーム、承認を待つ Run があるチームは消せない。
-  - 役割・承認ポリシー・通知・Workspace の設定・変数を、リポジトリの設定ファイルでまとめて管理するときは、`config-plan` / `config-apply` / `config-vars` を使う（[config-as-code.md](config-as-code.md)）。
+  - 役割・承認ポリシー・通知・Workspace の設定・変数を、リポジトリの設定ファイルでまとめて管理するときは、`config-plan` / `config-apply` / `config-vars` を使う（[config-as-code.md](../admin/config-as-code.md)）。
 - apply の前に本人以外の承認を必須にする Workspace / Project には、同じ端末から `statecairn-api set-approval-policy (-workspace ws-… | -project prj-…) -approver-team team-… [-required N] [-allow-self-approval] [-allow-auto-apply]` でポリシーを置く（確認は `list-approval-policies -organization 名前`、削除は `delete-approval-policy`。どれも監査ログに残る）。承認者のチームには、CI 用のチーム（そのトークンで Run を作るチーム）を入れない（作成者がチームの Run では、そのチームのメンバーの承認も数えるため）。
 
 ---
@@ -224,8 +224,8 @@ kubectl -n statecairn wait --for=condition=complete job/statecairn-sync-tool-ver
 
 チームごとに Project を 1 つ作る場合の順番。どれも DB に届く端末で、owner が行う（k3s では `deploy/k3s/admin.sh` を前に付ける）。
 
-1. **Project を作る**: owner のトークンで、`cloud` ブロックの `project` に新しい名前を書いて `terraform init` する（Project がなければ CLI が作る。`name` に書いた Workspace も作られる。Project を作れるのは owner だけ。[roles.md](roles.md) §1）。ID（`prj-…`）は、owner のトークンで API の Project の一覧（`GET /api/v2/organizations/<名前>/projects`）を読んで確かめる。
-2. **チームと役割**: `create-team`、`link-team`（GitHub のチームと対応づけ）、`set-project-role`（§6.3）。設定ファイルで管理しているなら、ファイルの `roles` に書いて `config-apply`（[config-as-code.md](config-as-code.md)）。
+1. **Project を作る**: owner のトークンで、`cloud` ブロックの `project` に新しい名前を書いて `terraform init` する（Project がなければ CLI が作る。`name` に書いた Workspace も作られる。Project を作れるのは owner だけ。[roles.md](../use/roles.md) §1）。ID（`prj-…`）は、owner のトークンで API の Project の一覧（`GET /api/v2/organizations/<名前>/projects`）を読んで確かめる。
+2. **チームと役割**: `create-team`、`link-team`（GitHub のチームと対応づけ）、`set-project-role`（§6.3）。設定ファイルで管理しているなら、ファイルの `roles` に書いて `config-apply`（[config-as-code.md](../admin/config-as-code.md)）。
 3. **ランナーの ServiceAccount と IAM ロール**: §7。作るまで、その Project の Run は失敗する。
 4. **通知**（Slack を使う場合）:
    - チームの宛先がまだなければ、宛先のファイルに足して Secret を置き換え、API を入れ替える（[notifications.md](notifications.md) §7）。宛先の URL は秘密なので、ここは owner の作業。
@@ -236,7 +236,7 @@ kubectl -n statecairn wait --for=condition=complete job/statecairn-sync-tool-ver
    - Project 用の GitHub App を割り当てる（[github-app.md](github-app.md) §7）。その後は、Project の admin が UI で Workspace を作り、対応づける。
    - 割り当てない場合、owner が `link-github-repo` で対応づける（§6.1）。
 7. チームに伝えること:
-   - 役割と `terraform init`（[roles.md](roles.md)）
+   - 役割と `terraform init`（[roles.md](../use/roles.md)）
    - 変更の依頼の流れ（config-as-code.md §4）
    - 変数を手元から反映する方法（config-as-code.md §3.4）
 

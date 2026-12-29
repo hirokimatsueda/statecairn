@@ -71,7 +71,7 @@ Project と Workspace の設定・役割・変数を、リポジトリに置い�
   - 1 つのオブジェクトの中で同じキーを 2 度書くこと
   - `null`（変えないものは、キーごと書かない）
   - 1 MiB を超えるファイル
-- 宛先の名前は、API の宛先のファイル（[notifications.md](notifications.md) §3）にあるものを書く。管理コマンドからは、そのファイルを読めないので確かめられない。初めて使う宛先は `test-notification` で試す。
+- 宛先の名前は、API の宛先のファイル（[notifications.md](../install/notifications.md) §3）にあるものを書く。管理コマンドからは、そのファイルを読めないので確かめられない。初めて使う宛先は `test-notification` で試す。
 
 ### 1.2 変数
 

@@ -55,7 +55,7 @@ func (e *env) initFails(wantStderr string) {
 }
 
 // The CLI checks the organization with O-1 after discovery and ping, and
-// stops on a 404 (docs/compat-matrix.md §6).
+// stops on a 404 (docs/reference/compat-matrix.md §6).
 func TestInitUnknownOrganization(t *testing.T) {
 	e := newEnv(t)
 	e.writeConfig(strings.ReplaceAll(nameConfig, "ORG", "missing-org"))

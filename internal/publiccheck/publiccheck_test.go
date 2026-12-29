@@ -127,11 +127,11 @@ func TestPrivateRefPattern(t *testing.T) {
 		}
 	}
 	for _, s := range []string{
-		"docs/operations/k3s.md",
+		"docs/install/k3s.md",
 		"deploy/release/build.sh",
 		"terraform plan",
 		"tfplan.md",
-		"docs/compat-matrix.md",
+		"docs/reference/compat-matrix.md",
 		"internal/compattest/testdata",
 	} {
 		if privateRef.MatchString(s) {

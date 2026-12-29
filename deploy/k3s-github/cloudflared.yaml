@@ -5,7 +5,7 @@
 # 転送先の証明書は k3s のオーバーレイの CA で確かめる。外向きの通信は
 # networkpolicy.yaml で絞る。
 #
-# イメージは docs/dependencies.md でダイジェストを固定したもの。
+# イメージは docs/about/dependencies.md でダイジェストを固定したもの。
 # deploy/verify/kind/overlay-webhook/cloudflared.yaml と同じ版にする。
 apiVersion: apps/v1
 kind: Deployment

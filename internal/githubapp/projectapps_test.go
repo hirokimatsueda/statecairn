@@ -16,7 +16,7 @@ const (
 	secretB = "webhook-secret-of-team-b"
 )
 
-// appsFile writes a project Apps file the way docs/operations/github-app.md §7.2 shows it.
+// appsFile writes a project Apps file the way docs/install/github-app.md §7.2 shows it.
 func appsFile(t *testing.T, apps map[string]map[string]any) []byte {
 	t.Helper()
 	b, err := json.Marshal(apps)

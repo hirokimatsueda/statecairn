@@ -1,6 +1,6 @@
 # EKS 検証環境
 
-運用手順書 [docs/operations/kubernetes.md](../../../docs/operations/kubernetes.md) §9 の項目を確かめる日だけ作り、**その日のうちに壊す**環境。
+運用手順書 [docs/install/kubernetes.md](../../../docs/install/kubernetes.md) §9 の項目を確かめる日だけ作り、**その日のうちに壊す**環境。
 
 | ディレクトリ | 中身 |
 |---|---|
@@ -250,7 +250,7 @@ kubectl get ingressclass                            # alb があること
 
 ### 7.4 GitHub App と statecairn
 
-1. 運用手順書 [github-app.md](../../../docs/operations/github-app.md) §2 のとおり App を作る。ただし Webhook は **Active にし**、URL は `https://<ホスト名>/webhooks/github`、Content type は `application/json`、Secret は次の手順で作るファイルの中身。権限に Contents（read）、Pull requests（read）、Checks（read and write）を足し、イベントの `Pull request` と `Push` を購読する。確認用のリポジトリにだけインストールする。UI（port-forward の `https://localhost:8443`）に GitHub でサインインするため、Callback URL に `https://localhost:8443/app/login/callback` を足す。ほかの環境の App を使い回す場合は、Webhook の URL と Secret を書き換え、終わったら戻す。
+1. 運用手順書 [github-app.md](../../../docs/install/github-app.md) §2 のとおり App を作る。ただし Webhook は **Active にし**、URL は `https://<ホスト名>/webhooks/github`、Content type は `application/json`、Secret は次の手順で作るファイルの中身。権限に Contents（read）、Pull requests（read）、Checks（read and write）を足し、イベントの `Pull request` と `Push` を購読する。確認用のリポジトリにだけインストールする。UI（port-forward の `https://localhost:8443`）に GitHub でサインインするため、Callback URL に `https://localhost:8443/app/login/callback` を足す。ほかの環境の App を使い回す場合は、Webhook の URL と Secret を書き換え、終わったら戻す。
 2. Client secret と秘密鍵を `overlay-github/local/client-secret` と `overlay-github/local/private-key.pem` に置き（エディタやブラウザからの保存で。シェルの履歴に残さない）、次を実行する。`local/webhook-secret` ができるので、その中身を App の Webhook の Secret に貼る。
 
    ```sh

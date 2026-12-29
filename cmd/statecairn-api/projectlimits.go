@@ -20,7 +20,7 @@ const (
 // runSetProjectLimits sets how many phases of a project's runs may run at
 // once. Lowering it stops no running
 // phase: the dispatcher applies it when it next picks a run. Only the
-// organization's owners run administrative commands (docs/security/threat-model.md T6).
+// organization's owners run administrative commands (docs/about/threat-model.md T6).
 func runSetProjectLimits(ctx context.Context, args []string, stderr io.Writer) error {
 	fs := flag.NewFlagSet("set-project-limits", flag.ContinueOnError)
 	fs.SetOutput(stderr)

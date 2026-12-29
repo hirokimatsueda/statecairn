@@ -134,7 +134,7 @@ func (s *server) withApprovals(ctx context.Context, v *runRow, p *auth.Principal
 // runResource renders v for a caller with role, with the actions that
 // caller may take now. The relationships the CLI
 // would follow to cost estimates, policy checks, task stages and run
-// events are empty (docs/compat-matrix.md §4).
+// events are empty (docs/reference/compat-matrix.md §4).
 func runResource(v runRow, role auth.Role) jsonapi.Resource {
 	a := runAttrs{
 		Status:           v.status,

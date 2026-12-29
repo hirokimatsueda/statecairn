@@ -56,7 +56,7 @@ spec:
               image: postgres@sha256:0000000000000000000000000000000000000000000000000000000000000000
               # Postgres に届くまで 60 秒ほど待つ。新しい Pod の通信は、
               # NetworkPolicy の許可が反映されるまで拒否されることがある
-              # （docs/operations/k3s.md §8）。
+              # （docs/install/k3s.md §8）。
               command:
                 - sh
                 - -c

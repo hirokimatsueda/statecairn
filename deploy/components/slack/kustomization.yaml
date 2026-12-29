@@ -1,4 +1,4 @@
-# Slack への通知（運用手順書 docs/operations/notifications.md）。オーバーレイの components: に足す。
+# Slack への通知（運用手順書 docs/install/notifications.md）。オーバーレイの components: に足す。
 #
 # 用意するもの（コミットしない）:
 #   - Secret statecairn-slack（namespace statecairn。キー webhooks.json）:

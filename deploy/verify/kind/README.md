@@ -37,7 +37,7 @@ terraform apply -var kind_role=true    # 既定の Region は ap-northeast-1
 cd ../../..
 ```
 
-- 作るもの: KMS の鍵1つ、S3 のバケット1つ（[docs/operations/aws-integration-test.md](../../../docs/operations/aws-integration-test.md) と同じ）と、kind の API 用のロール `statecairn-int-kind-api`（鍵とバケットの `state/`・`config/`・`plan/` だけを使える。設計 §4）。
+- 作るもの: KMS の鍵1つ、S3 のバケット1つ（[docs/contributing/aws-integration-test.md](../../../docs/contributing/aws-integration-test.md) と同じ）と、kind の API 用のロール `statecairn-int-kind-api`（鍵とバケットの `state/`・`config/`・`plan/` だけを使える。設計 §4）。
 - 費用: 1日なら数セント（aws-integration-test.md §1）。**使い終わったら §10 で消す。**
 
 ## 3. クラスタとイメージ
@@ -135,7 +135,7 @@ terraform apply
 
 ## 8. GitHub でのログイン（任意）
 
-1. GitHub App の Callback URL に `https://localhost:18443/app/login/callback` を足す（[docs/operations/github-app.md](../../../docs/operations/github-app.md) の App を使う）。
+1. GitHub App の Callback URL に `https://localhost:18443/app/login/callback` を足す（[docs/install/github-app.md](../../../docs/install/github-app.md) の App を使う）。
 2. 秘密を Secret にする（ファイルの中身を表示しない。自分で実行する）:
    ```sh
    kubectl --context kind-statecairn -n statecairn create secret generic statecairn-github \
@@ -202,7 +202,7 @@ deploy/verify/kind/overlay-webhook/prepare.sh <Tunnel の ID> <ホスト名>
 
 ### 11.3 GitHub App
 
-[docs/operations/github-app.md](../../../docs/operations/github-app.md) の App の設定を、EKS の検証環境（[../eks/README.md](../eks/README.md) §7.4）と同じに変える。
+[docs/install/github-app.md](../../../docs/install/github-app.md) の App の設定を、EKS の検証環境（[../eks/README.md](../eks/README.md) §7.4）と同じに変える。
 
 - Webhook を **Active** にし、URL は `https://<ホスト名>/webhooks/github`、Content type は `application/json`、Secret は `overlay-webhook/local/webhook-secret` の中身（エディタで開いて写す。端末に表示しない）
 - 権限に Contents（read）、Pull requests（read）、Checks（read and write）を足し、イベントの `Pull request` と `Push` を購読する

@@ -91,7 +91,7 @@ func runSetApprovalPolicy(ctx context.Context, args []string, stderr io.Writer) 
 			return err
 		}
 		if tokens > 0 {
-			fmt.Fprintf(stderr, "warning: team %s has %d active tokens; if they create runs (CI), choose another approver team (docs/operations/config-as-code.md §1.1)\n", v.Team, tokens)
+			fmt.Fprintf(stderr, "warning: team %s has %d active tokens; if they create runs (CI), choose another approver team (docs/admin/config-as-code.md §1.1)\n", v.Team, tokens)
 		}
 		var old policyValues
 		var policyID string

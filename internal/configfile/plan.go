@@ -529,7 +529,7 @@ VALUES ($1, $2, $3, $4, $5, $6, $7)`, rowID, o.id, t.id, v.team, v.required, v.s
 		return err
 	}
 	if tokens > 0 {
-		o.p.Warnings = append(o.p.Warnings, fmt.Sprintf("%s %s: approver team %s has %d active tokens; if they create runs (CI), choose another approver team (docs/operations/config-as-code.md §1.1)",
+		o.p.Warnings = append(o.p.Warnings, fmt.Sprintf("%s %s: approver team %s has %d active tokens; if they create runs (CI), choose another approver team (docs/admin/config-as-code.md §1.1)",
 			t.kind, t.name, want.ApproverTeam, tokens))
 	}
 	return nil

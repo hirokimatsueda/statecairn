@@ -1,7 +1,7 @@
 #!/bin/sh
 # API とランナーのイメージをビルドする。
 # statecairn はイメージを配布しないので、利用者はこのスクリプトで
-# 各自ビルドする（docs/legal/image-licenses.md §1）。CI
+# 各自ビルドする（docs/about/image-licenses.md §1）。CI
 # （.github/workflows/images.yml）も同じスクリプトを使うので、同じコミット
 # からは同じダイジェストになる。
 #
@@ -16,7 +16,7 @@
 # の値（https://github.com/hirokimatsueda/statecairn）。<版> を渡すとラベル
 # org.opencontainers.image.version に入る。OCI_NAME（statecairn.local/
 # statecairn-runner:v0.3.0 など）は、アーカイブの index.json に名前として
-# 書く。k3s は名前のないアーカイブを取り込まない（docs/operations/k3s.md
+# 書く。k3s は名前のないアーカイブを取り込まない（docs/install/k3s.md
 # §4）。名前は index.json だけに入り、ダイジェストは変わらない（2026-12-15
 # に観測）。
 #

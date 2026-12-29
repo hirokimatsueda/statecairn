@@ -4,7 +4,7 @@
 # API（Service statecairn の 8080、TLS）に転送し、
 # ほかは 404 にする。転送先の証明書は kind の検証環境の CA で確かめる。
 #
-# イメージは docs/dependencies.md でダイジェストを固定したもの。
+# イメージは docs/about/dependencies.md でダイジェストを固定したもの。
 apiVersion: apps/v1
 kind: Deployment
 metadata:

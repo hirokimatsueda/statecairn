@@ -1,6 +1,6 @@
 # 利用者向け: 役割と `terraform init`
 
-役割（`none` < `read` < `plan` < `write` < `maintain` < `admin`）はチームに与えられ、利用者やチームのトークンの権限は、その人が属するチームの役割のうち一番強いものになる。役割は運用者がコマンドで変え（[kubernetes.md](kubernetes.md) §6.3）、UI の「Teams and roles」（`/app/orgs/{org}/access`）で見られる。
+役割（`none` < `read` < `plan` < `write` < `maintain` < `admin`）はチームに与えられ、利用者やチームのトークンの権限は、その人が属するチームの役割のうち一番強いものになる。役割は運用者がコマンドで変え（[kubernetes.md](../install/kubernetes.md) §6.3）、UI の「Teams and roles」（`/app/orgs/{org}/access`）で見られる。
 
 ## 1. `terraform init` が通るかどうか
 
@@ -29,7 +29,7 @@
 
 - **プロバイダの依存ロックファイル（`.terraform.lock.hcl`）をコミットする。** 既定ですべての Workspace で必須で、ないとランナーの `terraform init` が失敗する（ログに `statecairn:` の 1 行が出る）。
   - 手元の作業ディレクトリで `terraform init` を実行すると作られる。
-  - ランナーのプラットフォーム（`linux_amd64`。arm64 のノードなら `linux_arm64`）のチェックサムが要る。手元と違うときは `terraform providers lock -platform=linux_amd64` で足す（[kubernetes.md](kubernetes.md) §6.3）。
+  - ランナーのプラットフォーム（`linux_amd64`。arm64 のノードなら `linux_arm64`）のチェックサムが要る。手元と違うときは `terraform providers lock -platform=linux_amd64` で足す（[kubernetes.md](../install/kubernetes.md) §6.3）。
   - provider を足したり版を上げたりしたら、ロックファイルの変更も一緒にコミットする。
-- 変数を設定ファイルで管理しているチームは、自分のトークンで手元から反映できる（[config-as-code.md](config-as-code.md) §3.4。Project の `maintain` 以上）。
+- 変数を設定ファイルで管理しているチームは、自分のトークンで手元から反映できる（[config-as-code.md](../admin/config-as-code.md) §3.4。Project の `maintain` 以上）。
 - 役割、承認ポリシー、通知などを変えてほしいときは、設定ファイルのリポジトリに PR を出して owner に依頼する（config-as-code.md §4）。

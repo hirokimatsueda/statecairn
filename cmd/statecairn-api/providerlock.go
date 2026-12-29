@@ -15,7 +15,7 @@ import (
 // dependency lock file, that is whether the runner runs terraform init
 // with -lockfile=readonly. The setting
 // takes effect at the next phase a runner starts. Only the
-// organization's owners run administrative commands (docs/security/threat-model.md T6).
+// organization's owners run administrative commands (docs/about/threat-model.md T6).
 func runSetProviderLock(ctx context.Context, args []string, stderr io.Writer) error {
 	fs := flag.NewFlagSet("set-provider-lock", flag.ContinueOnError)
 	fs.SetOutput(stderr)

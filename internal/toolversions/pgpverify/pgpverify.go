@@ -1,7 +1,7 @@
 // Package pgpverify checks the OpenPGP signature of a terraform release's
 // SHA256SUMS with the HashiCorp Security key embedded here.
 // It is the only package that imports
-// github.com/ProtonMail/go-crypto (docs/dependencies.md), and only the
+// github.com/ProtonMail/go-crypto (docs/about/dependencies.md), and only the
 // sync-tool-versions command uses it: the API server and the runner must
 // not depend on it (TestDependencyBoundary).
 package pgpverify

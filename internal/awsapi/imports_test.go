@@ -11,7 +11,7 @@ import (
 )
 
 // TestSDKImportBoundary keeps aws-sdk-go-v2 inside this package
-// (docs/dependencies.md): no other package may import it, and nothing may
+// (docs/about/dependencies.md): no other package may import it, and nothing may
 // import the SDK's config package, whose default credential chain reads
 // static access keys.
 func TestSDKImportBoundary(t *testing.T) {

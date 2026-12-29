@@ -126,7 +126,7 @@ func TestInitial(t *testing.T) {
 }
 
 // A saved plan waits in confirmed until it gets the workspace, and
-// the CLI keeps polling while a run is confirmed (docs/compat-matrix.md §4).
+// the CLI keeps polling while a run is confirmed (docs/reference/compat-matrix.md §4).
 func TestSavedPlanPath(t *testing.T) {
 	s := PlanQueued
 	for _, step := range []struct {

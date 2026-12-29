@@ -1,4 +1,4 @@
-// Package envcheck checks that docs/operations/configuration.md lists
+// Package envcheck checks that docs/reference/configuration.md lists
 // exactly the STATECAIRN_* environment variables the code reads,
 // so that a variable added to
 // the code without the list, or one removed from the code but still
@@ -63,11 +63,11 @@ func inCode(t *testing.T, dirs ...string) []string {
 var tableRow = regexp.MustCompile("(?m)^\\| `(STATECAIRN_[A-Z0-9_]+)` \\|")
 
 // inDoc returns the names in the first column of the tables between the
-// markers of docs/operations/configuration.md, failing on one listed
+// markers of docs/reference/configuration.md, failing on one listed
 // twice.
 func inDoc(t *testing.T) []string {
 	t.Helper()
-	data, err := os.ReadFile(filepath.Join(root, "docs", "operations", "configuration.md"))
+	data, err := os.ReadFile(filepath.Join(root, "docs", "reference", "configuration.md"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -94,12 +94,12 @@ func TestEnvironmentVariablesListed(t *testing.T) {
 	}
 	for _, n := range code {
 		if !slices.Contains(doc, n) {
-			t.Errorf("%s is read by the code but not listed in docs/operations/configuration.md", n)
+			t.Errorf("%s is read by the code but not listed in docs/reference/configuration.md", n)
 		}
 	}
 	for _, n := range doc {
 		if !slices.Contains(code, n) {
-			t.Errorf("%s is listed in docs/operations/configuration.md but not read by the code", n)
+			t.Errorf("%s is listed in docs/reference/configuration.md but not read by the code", n)
 		}
 	}
 }

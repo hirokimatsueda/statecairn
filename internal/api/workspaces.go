@@ -364,7 +364,7 @@ type createWorkspaceAttrs struct {
 }
 
 // createWorkspace serves W-3, which the CLI calls when W-1 returned 404
-// (docs/compat-matrix.md §2). It needs maintain on the project, which is
+// (docs/reference/compat-matrix.md §2). It needs maintain on the project, which is
 // the organization's default project when none is given. A caller who can
 // read the organization but may not create workspaces in the project gets
 // 403, as for P-2.

@@ -80,7 +80,7 @@ func (s *server) capabilityURL(token string) *string {
 
 // stateVersionResource renders v. A finalized version gets a download URL
 // when the caller may read State bodies (write, A5); upload URLs are only
-// given on creation (docs/compat-matrix.md §3, S-6 to S-8).
+// given on creation (docs/reference/compat-matrix.md §3, S-6 to S-8).
 func (s *server) stateVersionResource(r *http.Request, v stateVersionRow, role auth.Role, uploads [2]string) (jsonapi.Resource, error) {
 	a := stateVersionAttrs{
 		CreatedAt:          v.createdAt.UTC().Format(time.RFC3339),

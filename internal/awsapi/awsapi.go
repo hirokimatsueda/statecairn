@@ -1,7 +1,7 @@
 // Package awsapi wraps the few AWS calls the API server needs (KMS
 // GenerateDataKey, Decrypt, Sign and GetPublicKey, S3 PutObject, GetObject
 // and DeleteObject) around aws-sdk-go-v2's service clients
-// (docs/dependencies.md).
+// (docs/about/dependencies.md).
 //
 // This is the only package that may import aws-sdk-go-v2, and it never
 // uses the SDK's config package: its default credential chain would read

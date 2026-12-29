@@ -1,6 +1,6 @@
 // Package api implements the HTTP API served to the Terraform CLI.
 //
-// Only the endpoints recorded in docs/compat-matrix.md are implemented.
+// Only the endpoints recorded in docs/reference/compat-matrix.md are implemented.
 package api
 
 import (
@@ -25,12 +25,12 @@ import (
 
 // APIVersion is sent in the TFP-API-Version header of the ping response.
 // Terraform 1.17 rejects the server when the value is missing or lower
-// than 2.5 (docs/compat-matrix.md §1). Higher values enable
+// than 2.5 (docs/reference/compat-matrix.md §1). Higher values enable
 // optional CLI behavior, so raise it only together with the feature.
 const APIVersion = "2.5"
 
 // discoveryDocument advertises only tfe.v2, the sole key the cloud block
-// reads (docs/compat-matrix.md D-1). login.v1 is not advertised,
+// reads (docs/reference/compat-matrix.md D-1). login.v1 is not advertised,
 // so terraform login falls back to the manual token flow.
 const discoveryDocument = `{"tfe.v2":"/api/v2/"}` + "\n"
 
@@ -198,7 +198,7 @@ func NewHandler(q db.Querier, opts Options) http.Handler {
 	authed.HandleFunc("/", jsonapi.NotFound)
 
 	mux := http.NewServeMux()
-	// The CLI sends its token to discovery and ping too (docs/compat-matrix.md
+	// The CLI sends its token to discovery and ping too (docs/reference/compat-matrix.md
 	// §1), but neither needs it.
 	mux.HandleFunc("GET /.well-known/terraform.json", serveDiscovery)
 	mux.HandleFunc("GET /api/v2/ping", servePing)
@@ -244,7 +244,7 @@ func serveDiscovery(w http.ResponseWriter, _ *http.Request) {
 }
 
 // servePing answers the request the CLI client makes when it is
-// initialized (docs/compat-matrix.md D-2). TFP-AppName is deliberately
+// initialized (docs/reference/compat-matrix.md D-2). TFP-AppName is deliberately
 // not sent.
 func servePing(w http.ResponseWriter, _ *http.Request) {
 	w.Header().Set("TFP-API-Version", APIVersion)

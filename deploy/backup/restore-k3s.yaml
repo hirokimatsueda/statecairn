@@ -1,5 +1,5 @@
 # k3s の DB をバックアップから戻すジョブ。
-# 作業のときだけ使い、終わったら消す。手順は docs/operations/db-restore.md §3。
+# 作業のときだけ使い、終わったら消す。手順は docs/operate/db-restore.md §3。
 #
 #   1. API を止め、空の DB を用意する（§4.2 の手順 1、2）。
 #   2. Terraform で db_restore = true にして apply し、出力 restore.role_arn を

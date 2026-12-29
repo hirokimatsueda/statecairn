@@ -1,5 +1,5 @@
 # 鍵の入れ替えのジョブ（EKS、
-# docs/operations/incident-response.md §4.8）。kustomization には入れない:
+# docs/operate/incident-response.md §4.8）。kustomization には入れない:
 # 作業のときだけ kubectl apply し、終わったら消す。
 #
 # 書き換える所（<…>）は Terraform の出力 rewrap（key、from_key_arn、
