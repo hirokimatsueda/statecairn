@@ -113,14 +113,14 @@ deploy/k3s/up.sh
   ```
 
 - **管理コマンドは `deploy/k3s/admin.sh <コマンド> [引数…]` で動かす。** DB への port-forward（手元の 15432。`STATECAIRN_ADMIN_DB_PORT` で変えられる）を裏で張り、`local/database.env` の接続文字列をそこへ向けて `statecairn-api` を動かし、終わったら閉じる。`statecairn-api` はリポジトリから `go build` する（Go が要る。ビルドしたバイナリを `STATECAIRN_API` で渡してもよい）。Postgres は LAN に出さない。
-- 最初の Organization とトークン（kubernetes.md §6.3）: トークンを画面に出さず、CLI の設定ファイルに書く。ファイルがすでにあれば何もしない（上書きしない）。
+- 最初の Organization とトークン（[organization.md](../admin/organization.md) §1）: トークンを画面に出さず、CLI の設定ファイルに書く。ファイルがすでにあれば何もしない（上書きしない）。
 
   ```sh
   deploy/k3s/admin.sh bootstrap -organization <名前> -tfrc ~/.statecairn.tfrc    # -hostname を省くと <prepare.sh のホスト名>:30443
   export TF_CLI_CONFIG_FILE=~/.statecairn.tfrc SSL_CERT_FILE=$PWD/deploy/k3s/local/ca.crt
   ```
 
-- ランナーのロール（Project ごと。kubernetes.md §7）: `deploy/k3s/admin.sh runner-setup -workspace ws-…` が、ServiceAccount（plan と apply）を `statecairn-runners` に作り、§3 の構成に貼る `module` のブロックを出力する。ポリシー（`data.aws_iam_policy_document`）を書いて apply する（ロールの名前は `<role_name_prefix><ServiceAccount 名>`）。同じ Project の 2 つ目からの Workspace では、ServiceAccount とロールはもうある（既定は Project 単位）。 全部の Workspace の名前を一度に出し、`for_each` で作るときは kubernetes.md §7 の `runner-service-accounts -organization 名前 -json`（`admin.sh` を前に付ける）。
+- ランナーのロール（Project ごと。[runner-credentials.md](../admin/runner-credentials.md) §1）: `deploy/k3s/admin.sh runner-setup -workspace ws-…` が、ServiceAccount（plan と apply）を `statecairn-runners` に作り、§3 の構成に貼る `module` のブロックを出力する。ポリシー（`data.aws_iam_policy_document`）を書いて apply する（ロールの名前は `<role_name_prefix><ServiceAccount 名>`）。同じ Project の 2 つ目からの Workspace では、ServiceAccount とロールはもうある（既定は Project 単位）。 全部の Workspace の名前を一度に出し、`for_each` で作るときは [runner-credentials.md](../admin/runner-credentials.md) §1 の `runner-service-accounts -organization 名前 -json`（`admin.sh` を前に付ける）。
 
 ### 5.1 GitHub App（PR で plan、merge で apply。任意）
 
@@ -200,9 +200,9 @@ deploy/k3s/up.sh
 | 証明書の更新 | 証明書は 397 日。`prepare.sh` は期限の 30 日前から止まるので、`deploy/k3s/prepare.sh --renew-certs` → `deploy/k3s/up.sh`（API を入れ替えて新しい証明書を読ませる。Secret の名前は変わらないので、`kubectl apply` だけでは API は古い証明書を使い続ける）。`up.sh` も期限の 30 日前から注意を出す |
 | CA の更新 | 10 年。入れ替えるときは CLI の利用者の `SSL_CERT_FILE` も配り直す |
 | ServiceAccount の署名鍵の入れ替え | §3 の最後 |
-| 新しいチーム（Project）を迎える | kubernetes.md §6.4 の順番（ServiceAccount と IAM ロールは §5 の `runner-setup`） |
+| 新しいチーム（Project）を迎える | [onboarding.md](../admin/onboarding.md) の順番（ServiceAccount と IAM ロールは §5 の `runner-setup`） |
 | Postgres のバックアップ | 毎日 UTC の 18:00 に CronJob `statecairn-backup` が取り、暗号化してバックアップ用バケットに置く。確かめ方、手で取る方法、戻し方、訓練は [db-restore.md](../operate/db-restore.md)。読み取り専用のユーザー `statecairn_backup` は `up.sh` が作る |
-| プロバイダの依存ロックファイル | 既定ですべての Workspace で必須（kubernetes.md §6.3）。外すときは `deploy/k3s/admin.sh set-provider-lock -workspace ws-… -required false` |
+| プロバイダの依存ロックファイル | 既定ですべての Workspace で必須（[organization.md](../admin/organization.md) §5）。外すときは `deploy/k3s/admin.sh set-provider-lock -workspace ws-… -required false` |
 | GitHub の webhook | §5.1。Tunnel の認証情報や App の秘密を作り直したら、Secret を作り直して `deploy/k3s/up.sh`（API と `statecairn-cloudflared` を入れ替える） |
 | Slack への通知 | Secret `statecairn-slack` を作って `deploy/k3s/up.sh`（[notifications.md](notifications.md)）。宛先を変えたら Secret を置き換えて `up.sh` |
 

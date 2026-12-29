@@ -4,7 +4,7 @@
 #   ./admin.sh bootstrap -organization demo     # トークンが標準出力に出る
 #   ./admin.sh runner-service-accounts -workspace ws-…
 #
-# API の Pod の中で実行する（kubectl exec）。運用手順書 §6.3 は、本番では exec を
+# API の Pod の中で実行する（kubectl exec）。docs/admin/organization.md §1 は、本番では exec を
 # 使わず手元から DB につなぐとしている。この環境は手元だけの検証用なので、
 # Go を手元に入れなくて済む exec を使う。
 # 環境変数: KIND_CLUSTER（既定 statecairn）

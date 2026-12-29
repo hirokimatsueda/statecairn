@@ -188,7 +188,7 @@ statecairn はイメージを配布しない。運用者は、タグのコミッ
 
 - **監査ログ**: DB の `audit_log` と S3 の `audit/*.jsonl` を `id` で突き合わせる。DB にしかない行（まだ書き出していない最後の 5 分）を除き、食い違いは改ざんを意味する。
 - **DB の権限**: マイグレーションのロールが侵害された疑いがあれば、表の権限（`\dp`）と `schema_migrations` を、リポジトリの `migrations/` と照合する。
-- **State**: `statecairn-api list-state-versions -workspace ws-…` で、身に覚えのない版を探す。戻すときは `rollback-state`（API が動いている必要がある。kubernetes.md §6.3）。巻き戻しの後は `terraform plan` で差分を確かめる。
+- **State**: `statecairn-api list-state-versions -workspace ws-…` で、身に覚えのない版を探す。戻すときは `rollback-state`（API が動いている必要がある。[organization.md](../admin/organization.md) §6）。巻き戻しの後は `terraform plan` で差分を確かめる。
 - **terraform の版の登録**: `statecairn-api list-tool-versions` の SHA-256 を、HashiCorp が公開した SHA256SUMS と照合する。
 
 ---

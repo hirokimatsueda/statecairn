@@ -124,7 +124,7 @@ statecairn-api config-apply -f statecairn.json
 - 同時に別の変更とぶつかったときは、何も反映せずに止まる（`the database changed while the file was applied`）。`config-plan` からやり直す。
   - ぶつかるのは、同じ行を同時に変えたとき。Run の処理は Workspace の行（ロックなど）を頻繁に書くので、Run の多い Workspace の設定を変えると止まりやすい。止まったら、もう一度実行する。
   - 管理コマンドや API が同時に別の行を変えたときは、多くの場合、止まらずに、`config-apply` より後の変更として扱われる。反映の後に `config-plan` で差分がないことを確かめる。
-- `runner_scope` を変えると、`config-apply` は、`set-runner-scope` と同じく、その Workspace のランナーが使う ServiceAccount の名前を出す。ServiceAccount と IAM ロールを作るまで、その Workspace の Run は失敗する（kubernetes.md §7）。`config-plan` は、そのことを注意する。
+- `runner_scope` を変えると、`config-apply` は、`set-runner-scope` と同じく、その Workspace のランナーが使う ServiceAccount の名前を出す。ServiceAccount と IAM ロールを作るまで、その Workspace の Run は失敗する（[runner-credentials.md](runner-credentials.md) §1）。`config-plan` は、そのことを注意する。
 - 新しい通知の宛先を書くと、`set-notification` と同じく、宛先が API のファイルにあることを確かめるよう注意を出す（notifications.md）。
 - `config-plan` の後に DB が変わっていれば、`config-apply` が反映するものは違うことがある。`config-apply` は反映したものを同じ形で表示するので、表示を確かめる。
 - 反映は、同じ変更をする管理コマンドと同じ action で監査ログに残る（`project_role.set`、`approval_policy.set` など）。`details` の `"source"` が `"config"` になる。
@@ -255,11 +255,11 @@ CI を置かずに、チームの人が手元から変数を反映すること�
    - 承認ポリシーの承認者が、そのチーム自身や CI 用のチームになっていないか。
    - `notifications` の宛先が、そのチームの宛先か（宛先の名前はインスタンス全体で共有する。notifications.md）。
    - `drift_check_interval` が費用に見合うか（確認ごとに plan のランナーが 1 つ動く。kubernetes.md §6.1）。
-   - `runner_scope` を `workspace` にする場合は、ServiceAccount と IAM ロールを先に用意したか（kubernetes.md §7）。
+   - `runner_scope` を `workspace` にする場合は、ServiceAccount と IAM ロールを先に用意したか（[runner-credentials.md](runner-credentials.md) §1）。
 3. merge した後、owner が `config-plan` で差分を見直し、`config-apply` で反映する（§2.1）。反映は監査ログに `"source": "config"` で残る。
 4. 変数だけの変更は、§3 の CI（または §3.4）が反映する。owner の作業は要らない。
 
-- ファイルで扱わないもの（Organization・Project・Workspace・チームの作成、Slack の新しい宛先、ランナーの ServiceAccount と IAM ロール、リポジトリの対応づけ）は、Issue などで owner に依頼する。新しいチームを迎えるときの順番は kubernetes.md §6.4。
+- ファイルで扱わないもの（Organization・Project・Workspace・チームの作成、Slack の新しい宛先、ランナーの ServiceAccount と IAM ロール、リポジトリの対応づけ）は、Issue などで owner に依頼する。新しいチームを迎えるときの順番は [onboarding.md](onboarding.md)。
 - 設定ファイルのリポジトリには、§3.3 と同じく main のブランチ保護を置く。
 
 ## 5. うまくいかないとき
