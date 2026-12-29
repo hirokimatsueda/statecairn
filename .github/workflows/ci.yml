@@ -4,7 +4,8 @@ name: ci
 # 必ず出す（ブランチの保護で必須にするため）。文書だけの
 # 変更では、changes のジョブが判定して重いジョブを飛ばす。docs/ と *.md を読む
 # テストは docs のジョブが流す（こちらはいつも動く）。ジョブの if で飛ばした
-# ジョブは「Success」になり、必須の
+# ジョブは「Success」になり、必須のチェックでもマージを止めない
+# （GitHub Docs「Using conditions to control job
 # execution」）。paths-ignore でワークフローごと動かさないと、チェックが出ず
 # マージできなくなるので使わない。
 on:
