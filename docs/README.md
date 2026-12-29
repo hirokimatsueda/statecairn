@@ -13,13 +13,17 @@ statecairn の文書を、読む人とやりたいことから引くための入
 
 ## 使う（use/）
 
+はじめてなら [use/getting-started.md](use/getting-started.md) から読みます。
+
 | やりたいこと | 文書 |
 |---|---|
-| `terraform init` が通らない理由を調べる | [use/roles.md](use/roles.md) §1 |
-| plan、apply、State の閲覧に要る役割を知る | [use/roles.md](use/roles.md) §2 |
-| 構成をリポジトリに置く（依存ロックファイルなど） | [use/roles.md](use/roles.md) §3 |
+| 手元の Terraform をつなぎ、最初の plan を動かす | [use/getting-started.md](use/getting-started.md) |
+| 変更を適用する、承認を受ける、承認する | [use/apply.md](use/apply.md) |
+| PR で plan し、merge で apply する | [use/pull-requests.md](use/pull-requests.md) |
+| Run に変数や秘密の値を渡す | [use/variables.md](use/variables.md) |
+| エラーの原因と対処を調べる | [use/troubleshooting.md](use/troubleshooting.md) |
+| 役割ごとにできることを知る | [use/roles.md](use/roles.md) |
 | タグで Workspace を選ぶ | [use/workspace-tags.md](use/workspace-tags.md) |
-| 変数を自分のトークンで手元から反映する | [admin/config-as-code.md](admin/config-as-code.md) §3.4 |
 
 ## 管理する（admin/）
 
