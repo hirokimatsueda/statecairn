@@ -20,6 +20,7 @@ type workspaceOverview struct {
 	Lock                                     *lockView
 	Repo                                     *repoView
 	LatestRun                                *runItem
+	WaitingRunID                             string     // the run that holds the workspace until it is confirmed, if any
 	Tags                                     []tagView  // all of them, by key
 	CanEditTags                              bool       // maintain or admin
 	Start                                    *startView // for a workspace linked to GitHub
@@ -122,6 +123,13 @@ WHERE r.workspace_id = $1 ORDER BY r.created_at DESC, r.id DESC LIMIT 1`, wsID))
 	case err == nil:
 		o.LatestRun = &latest
 	case !errors.Is(err, pgx.ErrNoRows):
+		h.internalError(w, r, err)
+		return
+	}
+	// Not necessarily the latest run: plan-only runs do not wait for it. A
+	// saved plan is left out, since it does not hold the workspace.
+	err = h.db.QueryRow(ctx, `SELECT id FROM runs WHERE workspace_id = $1 AND status = 'planned' ORDER BY created_at, id LIMIT 1`, wsID).Scan(&o.WaitingRunID)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		h.internalError(w, r, err)
 		return
 	}

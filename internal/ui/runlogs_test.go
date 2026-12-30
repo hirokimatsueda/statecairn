@@ -76,30 +76,12 @@ func (f *fixture) logReads() int {
 
 const wantLog = "Plan: 1 to add.\n<script>alert(1)</script>\n"
 
-func TestLogPage(t *testing.T) {
+func TestLogs(t *testing.T) {
 	f, runID := logFixture(t, "read")
 	base := "/app/runs/" + runID + "/plan/log"
 
-	rec := f.request(http.MethodGet, base, f.cookie, nil, nil)
-	if rec.Code != http.StatusOK {
-		t.Fatalf("page: %d", rec.Code)
-	}
-	body := rec.Body.String()
-	if csp := rec.Header().Get("Content-Security-Policy"); csp != contentSecurityPolicy+"; script-src 'self'; connect-src 'self'" {
-		t.Errorf("page CSP %q", csp)
-	}
-	for _, want := range []string{`<script src="/app/static/log.js" defer></script>`, `data-src="/app/runs/` + runID + `/plan/log.json"`, `<a href="/app/runs/` + runID + `">`} {
-		if !strings.Contains(body, want) {
-			t.Errorf("page lacks %q", want)
-		}
-	}
-	// Only the log page gets a script.
-	if csp := f.request(http.MethodGet, "/app/", f.cookie, nil, nil).Header().Get("Content-Security-Policy"); strings.Contains(csp, "script-src") || strings.Contains(csp, "connect-src") {
-		t.Errorf("home CSP %q", csp)
-	}
-
 	// The diff is cleaned text in JSON; reading it is not audited.
-	rec = f.request(http.MethodGet, base+".json?offset=0", f.cookie, nil, nil)
+	rec := f.request(http.MethodGet, base+".json?offset=0", f.cookie, nil, nil)
 	var d logs.Diff
 	if err := json.Unmarshal(rec.Body.Bytes(), &d); rec.Code != http.StatusOK || err != nil {
 		t.Fatalf("diff: %d %v %s", rec.Code, err, rec.Body)
@@ -133,21 +115,25 @@ func TestLogPage(t *testing.T) {
 		}
 	}
 
-	// The page and the text are audited, the diffs are not.
-	if n := f.logReads(); n != 2 {
-		t.Errorf("run.log_read: %d, want 2", n)
+	// The text is audited, the diffs are not.
+	if n := f.logReads(); n != 1 {
+		t.Errorf("run.log_read: %d, want 1", n)
 	}
 	var details string
 	if err := f.admin.QueryRow(context.Background(), `SELECT details::text FROM audit_log WHERE action = 'run.log_read' AND target_id = $1 AND principal_id = 'user-1' LIMIT 1`, runID).Scan(&details); err != nil || !strings.Contains(details, `"via": "ui"`) {
 		t.Errorf("details %s %v", details, err)
 	}
 
-	// The apply's log exists, empty; there is no other phase.
+	// The apply's log exists, empty; there is no other phase, and no page
+	// of a log's own.
 	if rec := f.request(http.MethodGet, "/app/runs/"+runID+"/apply/log.txt", f.cookie, nil, nil); rec.Code != http.StatusOK || rec.Body.Len() != 0 {
 		t.Errorf("apply text: %d %q", rec.Code, rec.Body)
 	}
-	if rec := f.request(http.MethodGet, "/app/runs/"+runID+"/destroy/log", f.cookie, nil, nil); rec.Code != http.StatusNotFound {
+	if rec := f.request(http.MethodGet, "/app/runs/"+runID+"/destroy/log.txt", f.cookie, nil, nil); rec.Code != http.StatusNotFound {
 		t.Errorf("other phase: %d", rec.Code)
+	}
+	if rec := f.request(http.MethodGet, base, f.cookie, nil, nil); rec.Code != http.StatusNotFound {
+		t.Errorf("log page: %d", rec.Code)
 	}
 }
 
@@ -155,7 +141,7 @@ func TestLogPage(t *testing.T) {
 // the same as an unknown run. Signed out, the browser goes to login.
 func TestLogNeedsReadRole(t *testing.T) {
 	f, runID := logFixture(t, "")
-	for _, path := range []string{"/app/runs/" + runID + "/plan/log", "/app/runs/" + runID + "/plan/log.json", "/app/runs/" + runID + "/plan/log.txt", "/app/runs/run-missing/plan/log"} {
+	for _, path := range []string{"/app/runs/" + runID, "/app/runs/" + runID + "/plan/log.json", "/app/runs/" + runID + "/plan/log.txt", "/app/runs/run-missing/plan/log.txt"} {
 		rec := f.request(http.MethodGet, path, f.cookie, nil, nil)
 		if rec.Code != http.StatusNotFound || strings.Contains(rec.Body.String(), "Plan") {
 			t.Errorf("%s: %d", path, rec.Code)
@@ -166,5 +152,76 @@ func TestLogNeedsReadRole(t *testing.T) {
 	}
 	if n := f.logReads(); n != 0 {
 		t.Errorf("run.log_read: %d", n)
+	}
+}
+
+// The run page shows the logs of the phases that started, with the script
+// and its policy: the latest one open, which it follows only while the run
+// moves by itself.
+func TestRunPageLogs(t *testing.T) {
+	o := newOrgFixture(t, "read")
+	for _, c := range []struct {
+		run, plan, apply string
+		phases           []string // the last one is current
+		live             bool
+	}{
+		{"pending", "pending", "pending", []string{"plan"}, true},
+		{"planning", "running", "pending", []string{"plan"}, true},
+		{"planned", "finished", "pending", []string{"plan"}, false},
+		{"planned_and_saved", "finished", "pending", []string{"plan"}, false},
+		{"confirmed", "finished", "pending", []string{"plan"}, true},
+		{"applying", "finished", "running", []string{"plan", "apply"}, true},
+		{"applied", "finished", "finished", []string{"plan", "apply"}, false},
+		{"discarded", "finished", "pending", []string{"plan"}, false},
+		{"canceled", "pending", "pending", nil, false},
+	} {
+		runID, _ := o.addRun(o.wsID, c.run, 0)
+		o.exec(`UPDATE plans SET status = $2 WHERE run_id = $1`, runID, c.plan)
+		o.exec(`UPDATE applies SET status = $2 WHERE run_id = $1`, runID, c.apply)
+		before := o.logReads()
+		rec := o.request(http.MethodGet, "/app/runs/"+runID, o.cookie, nil, nil)
+		body, csp := rec.Body.String(), rec.Header().Get("Content-Security-Policy")
+		if rec.Code != http.StatusOK {
+			t.Fatalf("%s: %d", c.run, rec.Code)
+		}
+		wantCSP := contentSecurityPolicy
+		if len(c.phases) > 0 {
+			wantCSP += "; script-src 'self'; connect-src 'self'"
+		}
+		if csp != wantCSP || strings.Contains(body, `<script src="/app/static/log.js" defer></script>`) != (len(c.phases) > 0) {
+			t.Errorf("%s: script or CSP %q", c.run, csp)
+		}
+		if n := strings.Count(body, `<details class="runlog"`); n != len(c.phases) {
+			t.Errorf("%s: %d logs, want %d", c.run, n, len(c.phases))
+		}
+		// Each log offered is audited once.
+		if n := o.logReads() - before; n != len(c.phases) {
+			t.Errorf("%s: %d run.log_read, want %d", c.run, n, len(c.phases))
+		}
+		for i, phase := range c.phases {
+			open, live := "", ""
+			if i == len(c.phases)-1 {
+				open = " open"
+				if c.live {
+					live = " data-live"
+				}
+			}
+			for _, want := range []string{
+				`<details class="runlog"` + open + ">\n<summary>" + phase + " log</summary>",
+				`data-src="/app/runs/` + runID + `/` + phase + `/log.json" data-run-status="` + c.run + `"` + live + `>`,
+				`href="/app/runs/` + runID + `/` + phase + `/log.txt"`,
+			} {
+				if !strings.Contains(body, want) {
+					t.Errorf("%s: the page lacks %q", c.run, want)
+				}
+			}
+			if rec := o.request(http.MethodGet, "/app/runs/"+runID+"/"+phase+"/log.json", o.cookie, nil, nil); !strings.Contains(rec.Body.String(), `"run_status":"`+c.run+`"`) {
+				t.Errorf("%s: log.json %s", c.run, rec.Body)
+			}
+		}
+	}
+	// Other pages get no script.
+	if csp := o.request(http.MethodGet, "/app/", o.cookie, nil, nil).Header().Get("Content-Security-Policy"); csp != contentSecurityPolicy {
+		t.Errorf("home CSP %q", csp)
 	}
 }

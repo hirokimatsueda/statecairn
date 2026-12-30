@@ -18,7 +18,7 @@ var runIDPattern = regexp.MustCompile(`^run-[0-9A-Za-z]{` + strconv.Itoa(id.Leng
 // Terraform's UI (terraform v1.17.1, internal/cloud backend_plan.go and
 // backend_apply.go; observed in the kind verification environment on
 // 2026-11-27). It cannot be a pattern of the mux: it
-// would conflict with GET /app/runs/{id}/{phase}/log.
+// would conflict with GET /app/runs/{id}/{phase}/log.json.
 //
 // Only the run ID is used. The organization and workspace in the URL are
 // not checked: the run page authorizes the viewer by the run itself, and a

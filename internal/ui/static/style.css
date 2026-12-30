@@ -199,6 +199,12 @@ h1 .status { vertical-align: middle; margin-left: 0.6rem; font-size: 0.85rem; fo
   background: var(--code-bg); border: 1px solid var(--line); border-radius: var(--radius);
   padding: 1rem; overflow-x: auto; white-space: pre-wrap; word-break: break-all; font-size: 0.85rem; line-height: 1.5;
 }
+/* Run の画面のログ: 上のボタンから離れすぎないように、枠の中でスクロールする */
+.runlog .log { max-height: 60vh; overflow-y: auto; min-height: 4rem; }
+.runlog { margin: 1rem 0; }
+.runlog summary { cursor: pointer; color: var(--heading); font-size: 1.1rem; font-weight: 600; }
+a.status { text-decoration: none; }
+a.status:hover { text-decoration: underline; }
 
 /* Run の状態: 淡い背景の丸い札と色の点。文字（状態の説明）で意味を伝え、
    色は補助。札の上の文字は、どちらの配色でも 10:1 以上。 */

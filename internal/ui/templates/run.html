@@ -1,3 +1,4 @@
+{{define "scripts"}}{{if .Logs}}<script src="/app/static/log.js" defer></script>{{end}}{{end}}
 {{define "content"}}
 {{with .Run}}
 <nav class="crumbs" aria-label="Breadcrumb"><ol>
@@ -9,7 +10,7 @@
 </ol></nav>
 {{template "wstabs" $}}
 {{/* The order of ui-layout.md §4.6: status, what to do next, approvals,
-the phases, then the details. */}}
+the phases, their logs, then the details. */}}
 <h1>Run {{.ID}} <span class="status status-{{.Status}}">{{.StatusLabel}}</span></h1>
 
 {{with $.Controls}}
@@ -60,14 +61,21 @@ the phases, then the details. */}}
 <h2>plan</h2>
 <p>Status: <code>{{.PlanStatus}}</code></p>
 <p>Changes: {{.ChangesText}}</p>
-{{if ne .PlanStatus "pending"}}<p><a href="/app/runs/{{.ID}}/plan/log">plan log</a></p>{{end}}
 </section>
 <section>
 <h2>apply</h2>
 <p>Status: <code>{{.ApplyStatus}}</code></p>
-{{if ne .ApplyStatus "pending"}}<p><a href="/app/runs/{{.ID}}/apply/log">apply log</a></p>{{end}}
 </section>
 </div>
+
+{{range $.Logs}}
+<details class="runlog"{{if .Current}} open{{end}}>
+<summary>{{.Phase}} log</summary>
+<p><span class="log-status" role="status"></span> <a href="/app/runs/{{.RunID}}/{{.Phase}}/log.txt">Full log (plain text)</a></p>
+<pre class="log" tabindex="0" aria-label="{{.Phase}} log" data-src="/app/runs/{{.RunID}}/{{.Phase}}/log.json" data-run-status="{{.RunStatus}}"{{if .Live}} data-live{{end}}></pre>
+</details>
+{{end}}
+{{if $.Logs}}<noscript><p class="note">JavaScript is disabled, so the logs are not shown here and the page does not update by itself. Open the full logs above, and reload the page to see the run's status.</p></noscript>{{end}}
 
 <h2>Details</h2>
 <table>

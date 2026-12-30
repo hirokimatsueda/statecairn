@@ -27,11 +27,11 @@
 </body>
 </html>
 {{end}}
-{{/* The workspace tabs (ui-layout.md §3.3). A run's page and its logs
-belong to the Runs tab, which is then current but not the page itself. */}}
+{{/* The workspace tabs (ui-layout.md §3.3). A run's page
+belongs to the Runs tab, which is then current but not the page itself. */}}
 {{define "wstabs"}}<nav class="tabs" aria-label="Workspace"><ul>
 <li><a href="/app/orgs/{{.Org}}/workspaces/{{.Workspace}}"{{if eq .Tab "overview"}} aria-current="page"{{end}}>Overview</a></li>
-<li><a href="/app/orgs/{{.Org}}/workspaces/{{.Workspace}}/runs"{{if eq .Tab "runs"}} aria-current="{{if or .Run .Log}}true{{else}}page{{end}}"{{end}}>Runs</a></li>
+<li><a href="/app/orgs/{{.Org}}/workspaces/{{.Workspace}}/runs"{{if eq .Tab "runs"}} aria-current="{{if .Run}}true{{else}}page{{end}}"{{end}}>Runs</a></li>
 <li><a href="/app/orgs/{{.Org}}/workspaces/{{.Workspace}}/variables"{{if eq .Tab "variables"}} aria-current="page"{{end}}>Variables</a></li>
 <li><a href="/app/orgs/{{.Org}}/workspaces/{{.Workspace}}/states"{{if eq .Tab "states"}} aria-current="page"{{end}}>States</a></li>
 </ul></nav>{{end}}

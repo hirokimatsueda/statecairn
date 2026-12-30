@@ -14,6 +14,7 @@ terraform apply
 2. 「Do you want to perform these actions?」に `yes` と答えると apply が始まる。`no` と答えると、Run は破棄される。
 
 - `write` 以上の人は、UI の Run の画面の「Confirm and apply」と「Discard」でも、確定と破棄ができる。
+- Run の画面に、plan と apply のログが出る。apply が始まると plan のログは閉じるので、見出しを押して開く。Run が進むと画面が自動で更新され、plan が終わると確定のボタンが、確定すると apply のログが、同じ画面に出る。確定や承認を待っている間は自動で更新しない。
 - `-input=false` だけを付けた apply は、plan の後、何も聞かずに終わる。Run は確定を待ったまま残り、**Workspace を占有し続ける**。UI で確定するか破棄する。
 
 ## 2. 承認が必要な Workspace
@@ -39,7 +40,7 @@ statecairn: approvers approve it on the run's page in the statecairn UI; the app
 
 承認は UI だけでできる。API のトークンでは、他人の Run を承認できない。
 
-1. Run の画面を開き、「plan log」で変更の内容を見る。
+1. Run の画面を開き、同じ画面の「plan log」で変更の内容を見る。Workspace の一覧の「Latest run」の状態の札や、「Overview」の上の案内からも開ける。
 2. **構成そのものもレビューする。** plan の出力は構成のコードが作るので、悪意のある構成は、実際の変更と違う出力を見せられる。画面の SHA-256 は、適用される構成のアーカイブのもの。
 3. 「Next steps」の「Approve」か「Reject (discards the run)」を押す。コメントを付けられる。
 
