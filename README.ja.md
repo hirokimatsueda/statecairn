@@ -78,10 +78,10 @@ Changes to Outputs:
   + bucket = (known after apply)
 ```
 
-apply する Run は、Web の UI で承認を待ちます。承認する人には、適用される構成の SHA-256 が示されます。
+apply する Run は、Web の UI で承認を待ちます。承認する人は、同じ画面で plan のログと、適用される構成の SHA-256 を確かめられます。
 
 <p align="center">
-  <img src="docs/images/ui-run.png" alt="Run の画面。チーム approvers の承認を 1 つ待っている Run と、Approve・Reject のボタン、構成の SHA-256" width="800">
+  <img src="docs/images/ui-run.png" alt="Run の画面。チーム approvers の承認を 1 つ待っている Run と、Approve・Reject のボタン、構成の SHA-256、plan のログ" width="800">
 </p>
 
 Organization の Workspace の一覧です。Project、タグ、最新の Run の状態が並びます。
