@@ -145,7 +145,7 @@ statecairn は外部依存を最小限にする。追加する前に、理由、
 | もの | 版（固定） | ライセンス | 用途・使う場所 |
 |---|---|---|---|
 | `gcr.io/distroless/static-debian12:nonroot` | `@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab`（2026-11-24 に取得したタグ `nonroot` のダイジェスト） | Apache-2.0（中身の Debian のパッケージ: ca-certificates、tzdata、base-files、netbase は各々のライセンス） | API のイメージの土台（`Dockerfile`。ランナーは Alpine のパッケージで作る。下記）。シェルもパッケージ管理もなく、UID 65532 で動く。CA 証明書を含む。amd64 と arm64 を含む複数アーキテクチャのイメージ |
-| `golang:1.27.5` | `@sha256:69a66737734b5ce5a8fd0d5f4a6f2cfa052d4c5771d9617947b0603680551deb` | BSD-3-Clause（Go）ほか | `Dockerfile` のビルド段階だけ。手元のテストで既に使っていたもの。できるイメージには入らない |
+| `golang:1.27.5` | `@sha256:3e9fdd830830e9c6005d172aefd8a14aa1fd193c9975c6cb244b7810173f6d1a` | BSD-3-Clause（Go）ほか | `Dockerfile` のビルド段階だけ。手元のテストで既に使っていたもの。できるイメージには入らない |
 | kind（`sigs.k8s.io/kind`） | v0.33.0 | Apache-2.0 | CI の kind の結合テスト。`go install sigs.k8s.io/kind@v0.33.0` で入れる（Go のチェックサムデータベースで照合）。ノードのイメージは kind の既定（kind がダイジェストで固定） |
 | GitHub のランナーの Docker と kubectl | ランナーのイメージ（ubuntu-24.04）のもの | — | CI でイメージをビルドし（push はしない）、kind を動かす |
 | `moby/buildkit`（2026-12-10 承認） | `v0.34.2@sha256:c5f8862f52499773af85bc07695b2379ef08e8002352b0df2c4864c91d78dabe`（2026-12-10 に取得したタグ `v0.34.2` のダイジェスト） | Apache-2.0 | 公開するイメージのビルド（`deploy/release/build.sh`。CI の `images` と手元の照合）。docker-container ドライバの BuildKit として動き、できるイメージには入らない。CI と手元で同じ版にすることで、同じコミットから同じダイジェストになる。Dependabot の対象外なので、月 1 回、手で新しい版を確かめて更新する |
