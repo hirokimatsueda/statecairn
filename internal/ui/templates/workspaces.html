@@ -21,7 +21,7 @@
 <td>{{.Project}}</td>
 <td>{{range .Tags}}<code>{{.}}</code> {{else}}—{{end}}{{if .MoreTags}}+{{.MoreTags}}{{end}}</td>
 <td>{{if eq .ExecutionMode "remote"}}Remote{{else}}Local{{end}}</td>
-<td>{{if .LastStatus}}<span class="status status-{{.LastStatus}}">{{.StatusLabel}}</span>{{else}}—{{end}}</td>
+<td>{{if .LastStatus}}<a href="/app/runs/{{.LastRunID}}" class="status status-{{.LastStatus}}">{{.StatusLabel}}</a>{{else}}—{{end}}</td>
 </tr>
 {{end}}</tbody>
 </table>

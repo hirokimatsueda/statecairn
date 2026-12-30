@@ -12,16 +12,17 @@ import (
 	"github.com/hirokimatsueda/statecairn/internal/auth"
 	"github.com/hirokimatsueda/statecairn/internal/jsonapi"
 	"github.com/hirokimatsueda/statecairn/internal/logs"
+	"github.com/hirokimatsueda/statecairn/internal/runs"
 	"github.com/jackc/pgx/v5"
 )
 
-// The log of a run's plan or apply:
-// a page that polls log.json with the one script
-// the UI has, and the whole text as log.txt for browsers without it.
+// The logs of a run's plan and apply: on the run's page, which polls
+// log.json with the one script the UI has, and the whole text as log.txt
+// for browsers without it.
 
-// logPageCSP is the UI's policy plus the log page's own script and its
-// requests for log.json. No other page gets them.
-const logPageCSP = contentSecurityPolicy + "; script-src 'self'; connect-src 'self'"
+// runPageCSP is the UI's policy plus the UI's own script and its requests
+// for log.json. Only the run page, and only when it shows a log, gets them.
+const runPageCSP = contentSecurityPolicy + "; script-src 'self'; connect-src 'self'"
 
 // logTextTimeout is how long writing log.txt may take: up to 50 MiB,
 // past the server's 2-minute write timeout for everything else.
@@ -29,9 +30,35 @@ const logTextTimeout = 10 * time.Minute
 
 // runLog is a plan's or apply's log that the signed-in user may read.
 type runLog struct {
-	RunID, Phase, LogID, Status string
-	Org, Workspace              string
-	orgID                       string
+	RunID, Phase, LogID string
+	orgID               string
+	// RunStatus is the run's status.
+	RunStatus string
+	// Current marks the log of the run's latest phase, which the run page
+	// shows open. Live says that the run moves on without anyone acting on
+	// its page, which then follows this log.
+	Current, Live bool
+}
+
+// shownLogs are the logs that the run page shows: the plan's, and the
+// apply's once there is an apply. There are none for a run that ended
+// before its plan started. The run page has checked that the user may
+// read the run.
+func shownLogs(ri runItem, orgID, planID, applyID string) []*runLog {
+	status := runs.Status(ri.Status)
+	live := !status.Final() && status != runs.Planned && status != runs.PlannedAndSaved
+	var ls []*runLog
+	if ri.PlanStatus != "pending" || live {
+		ls = append(ls, &runLog{RunID: ri.ID, Phase: "plan", LogID: planID, orgID: orgID, RunStatus: ri.Status})
+	}
+	if ri.ApplyStatus != "pending" && ri.ApplyStatus != "unreachable" {
+		ls = append(ls, &runLog{RunID: ri.ID, Phase: "apply", LogID: applyID, orgID: orgID, RunStatus: ri.Status})
+	}
+	if len(ls) > 0 {
+		last := ls[len(ls)-1]
+		last.Current, last.Live = true, live
+	}
+	return ls
 }
 
 // findRunLog looks up the log of the run and phase in the path. It
@@ -45,12 +72,11 @@ func (h *handler) findRunLog(w http.ResponseWriter, r *http.Request, notFound fu
 		return nil
 	}
 	var wsID string
-	var logID, status *string
-	err := h.db.QueryRow(ctx, `SELECT r.workspace_id, w.organization_id, o.name, w.name,
-  CASE $2 WHEN 'plan' THEN p.id ELSE a.id END, CASE $2 WHEN 'plan' THEN p.status ELSE a.status END
-FROM runs r JOIN workspaces w ON w.id = r.workspace_id JOIN organizations o ON o.id = w.organization_id
+	var logID *string
+	err := h.db.QueryRow(ctx, `SELECT r.workspace_id, r.status, w.organization_id, CASE $2 WHEN 'plan' THEN p.id ELSE a.id END
+FROM runs r JOIN workspaces w ON w.id = r.workspace_id
 LEFT JOIN plans p ON p.run_id = r.id LEFT JOIN applies a ON a.run_id = r.id
-WHERE r.id = $1`, l.RunID, l.Phase).Scan(&wsID, &l.orgID, &l.Org, &l.Workspace, &logID, &status)
+WHERE r.id = $1`, l.RunID, l.Phase).Scan(&wsID, &l.RunStatus, &l.orgID, &logID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		notFound()
 		return nil
@@ -67,12 +93,12 @@ WHERE r.id = $1`, l.RunID, l.Phase).Scan(&wsID, &l.orgID, &l.Org, &l.Workspace, 
 		h.internalError(w, r, err)
 		return nil
 	}
-	l.LogID, l.Status = *logID, *status
+	l.LogID = *logID
 	return l
 }
 
-// auditLogRead records that the user started reading a log: on the
-// page and on log.txt, not on every log.json.
+// auditLogRead records that the user started reading a log: on the run
+// page, for each log it offers, and on log.txt, not on every log.json.
 func (h *handler) auditLogRead(r *http.Request, l *runLog, what string) error {
 	s := sessionFrom(r)
 	return audit.Record(r.Context(), h.db, audit.Entry{
@@ -81,22 +107,9 @@ func (h *handler) auditLogRead(r *http.Request, l *runLog, what string) error {
 	})
 }
 
-// logPage serves GET /app/runs/{id}/{phase}/log.
-func (h *handler) logPage(w http.ResponseWriter, r *http.Request) {
-	l := h.findRunLog(w, r, func() { h.notFound(w, r) })
-	if l == nil {
-		return
-	}
-	if err := h.auditLogRead(r, l, "page"); err != nil {
-		h.internalError(w, r, err)
-		return
-	}
-	s := sessionFrom(r)
-	w.Header().Set("Content-Security-Policy", logPageCSP)
-	h.render(w, r, http.StatusOK, "runlog", pageData{Login: s.login, CSRFToken: s.csrfToken(), Maintenance: h.inMaintenance(r), Org: l.Org, Workspace: l.Workspace, Tab: "runs", Log: l})
-}
-
-// logDiff serves GET /app/runs/{id}/{phase}/log.json?offset=N.
+// logDiff serves GET /app/runs/{id}/{phase}/log.json?offset=N: a part of
+// the log, and the run's status, by which the run page sees that it is out
+// of date.
 func (h *handler) logDiff(w http.ResponseWriter, r *http.Request) {
 	jsonError := func(status int, msg string) {
 		w.Header().Set("Content-Type", "application/json")
@@ -119,7 +132,10 @@ func (h *handler) logDiff(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(d)
+	_ = json.NewEncoder(w).Encode(struct {
+		logs.Diff
+		RunStatus string `json:"run_status"`
+	}{d, l.RunStatus})
 }
 
 // parseOffset accepts only decimal digits: no sign, no spaces.

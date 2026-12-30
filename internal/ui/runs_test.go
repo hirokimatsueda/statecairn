@@ -82,7 +82,6 @@ func TestBreadcrumbs(t *testing.T) {
 		{ws + "/runs", "Runs", ws + "/runs", "page"},
 		{ws + "/variables", "Variables", ws + "/variables", "page"},
 		{"/app/runs/" + runID, runID, ws + "/runs", "true"},
-		{"/app/runs/" + runID + "/plan/log", "plan log", ws + "/runs", "true"},
 	} {
 		code, body := o.get(c.path)
 		if code != http.StatusOK {
@@ -135,6 +134,27 @@ func TestWorkspaceList(t *testing.T) {
 		if code, _ := o.get(path); code != http.StatusNotFound {
 			t.Errorf("%s: %d", path, code)
 		}
+	}
+}
+
+// The workspace list links to the latest run, and the overview to the run
+// that waits for a confirmation, even when a later run is not that one.
+// Neither offers to confirm it: that is done where its plan is shown.
+func TestLinksToWaitingRun(t *testing.T) {
+	o := newOrgFixture(t, "write")
+	o.withQueue()
+	const ws = "/app/orgs/example-org/workspaces/w"
+	if _, body := o.get(ws); strings.Contains(body, "needs confirmation") {
+		t.Error("a waiting run without runs")
+	}
+	waiting, _ := o.addRun(o.wsID, "planned", time.Minute)
+	latest, _ := o.addRun(o.wsID, "planned_and_finished", 0)
+	if _, body := o.get("/app/orgs/example-org/workspaces"); !strings.Contains(body, `<a href="/app/runs/`+latest+`" class="status status-planned_and_finished">`) {
+		t.Errorf("list:\n%s", body)
+	}
+	_, body := o.get(ws)
+	if !strings.Contains(body, `<a href="/app/runs/`+waiting+`">Review its plan</a>`) || strings.Contains(body, "/confirm") {
+		t.Errorf("overview:\n%s", body)
 	}
 }
 
@@ -191,12 +211,12 @@ func TestRunPage(t *testing.T) {
 	if code != http.StatusOK {
 		t.Fatalf("run: %d", code)
 	}
-	for _, want := range []string{"Needs confirmation", "Yes (1 to add, 0 to change, 2 to destroy)", "<code>terraform_data.a</code>", `href="/app/runs/` + runID + `/plan/log"`, "terraform apply", "octocat"} {
+	for _, want := range []string{"Needs confirmation", "Yes (1 to add, 0 to change, 2 to destroy)", "<code>terraform_data.a</code>", `href="/app/runs/` + runID + `/plan/log.txt"`, "terraform apply", "octocat"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("run page lacks %q", want)
 		}
 	}
-	// The apply has not started: no link to its log.
+	// The apply has not started: no log.
 	if strings.Contains(body, "/apply/log") {
 		t.Error("link to a pending apply's log")
 	}

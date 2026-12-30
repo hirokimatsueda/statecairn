@@ -176,7 +176,7 @@ ORDER BY o.name`, sessionFrom(r).userID)
 // workspaceItem is a row of the workspace list.
 type workspaceItem struct {
 	Name, Project, ExecutionMode string
-	LastStatus                   string   // "" when it has no run
+	LastRunID, LastStatus        string   // "" when it has no run
 	Tags                         []string // the first listTags tags, "key" or "key=value", by key
 	MoreTags                     int      // how many more tags the workspace has
 	Drift                        bool     // its last drift check found changes
@@ -242,11 +242,12 @@ WHERE w.organization_id = $1 AND ($2 OR w.id = ANY($3)) ORDER BY p.name`, orgID,
 		}
 	}
 	rows, err = h.db.Query(ctx, `SELECT w.name, p.name, w.execution_mode,
-  COALESCE((SELECT r.status FROM runs r WHERE r.workspace_id = w.id ORDER BY r.created_at DESC, r.id DESC LIMIT 1), ''),
+  COALESCE(l.id, ''), COALESCE(l.status, ''),
   ARRAY(SELECT t.key || CASE WHEN t.value = '' THEN '' ELSE '=' || t.value END
     FROM workspace_tags t WHERE t.workspace_id = w.id ORDER BY t.key LIMIT $6),
   (SELECT count(*) FROM workspace_tags t WHERE t.workspace_id = w.id), `+driftFound+`
 FROM workspaces w JOIN projects p ON p.id = w.project_id
+LEFT JOIN LATERAL (SELECT r.id, r.status FROM runs r WHERE r.workspace_id = w.id ORDER BY r.created_at DESC, r.id DESC LIMIT 1) l ON true
 WHERE w.organization_id = $1 AND ($2 OR w.id = ANY($3)) AND ($5 = '' OR p.name = $5)
 ORDER BY w.name LIMIT $4`, orgID, owner, visible, maxWorkspaces, d.Project, listTags)
 	if err != nil {
@@ -256,7 +257,7 @@ ORDER BY w.name LIMIT $4`, orgID, owner, visible, maxWorkspaces, d.Project, list
 	d.Workspaces, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (workspaceItem, error) {
 		var wi workspaceItem
 		var n int
-		err := row.Scan(&wi.Name, &wi.Project, &wi.ExecutionMode, &wi.LastStatus, &wi.Tags, &n, &wi.Drift)
+		err := row.Scan(&wi.Name, &wi.Project, &wi.ExecutionMode, &wi.LastRunID, &wi.LastStatus, &wi.Tags, &n, &wi.Drift)
 		wi.MoreTags = n - len(wi.Tags)
 		return wi, err
 	})
@@ -384,14 +385,16 @@ ORDER BY r.created_at DESC, r.id DESC LIMIT $3`, wsID, before, runsPerPage+1)
 	h.page(w, r, "runs", d)
 }
 
-// run serves GET /app/runs/{id}.
+// run serves GET /app/runs/{id}: the run, what to do next and the logs of
+// its phases, so that a run is followed, read and confirmed on one
+// page.
 func (h *handler) run(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	var wsID, org, ws string
-	ri, err := scanRunItem(h.db.QueryRow(ctx, `SELECT `+runItemColumns+`, r.workspace_id, o.name, w.name
+	var wsID, orgID, org, ws, planID, applyID string
+	ri, err := scanRunItem(h.db.QueryRow(ctx, `SELECT `+runItemColumns+`, r.workspace_id, o.id, o.name, w.name, p.id, a.id
 FROM runs r JOIN plans p ON p.run_id = r.id JOIN applies a ON a.run_id = r.id
 JOIN workspaces w ON w.id = r.workspace_id JOIN organizations o ON o.id = w.organization_id
-WHERE r.id = $1`, r.PathValue("id")), &wsID, &org, &ws)
+WHERE r.id = $1`, r.PathValue("id")), &wsID, &orgID, &org, &ws, &planID, &applyID)
 	var role auth.Role
 	if err == nil {
 		role, err = auth.AuthorizeRole(ctx, h.db, h.principal(r), auth.ReadWorkspace, wsID)
@@ -412,5 +415,15 @@ WHERE r.id = $1`, r.PathValue("id")), &wsID, &org, &ws)
 	}
 	controls.setCLI(ri.Status, gh != nil)
 	controls.pauseForMaintenance(h.inMaintenance(r))
-	h.page(w, r, "run", pageData{Org: org, Workspace: ws, Tab: "runs", Run: &ri, Controls: controls, GitHub: gh})
+	logs := shownLogs(ri, orgID, planID, applyID)
+	for _, log := range logs {
+		if err := h.auditLogRead(r, log, "run_page"); err != nil {
+			h.internalError(w, r, err)
+			return
+		}
+	}
+	if len(logs) > 0 {
+		w.Header().Set("Content-Security-Policy", runPageCSP)
+	}
+	h.page(w, r, "run", pageData{Org: org, Workspace: ws, Tab: "runs", Run: &ri, Controls: controls, GitHub: gh, Logs: logs})
 }

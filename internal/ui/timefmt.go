@@ -8,7 +8,7 @@ import (
 
 // Times are shown relative to now ("3 hours ago"), which is right in every
 // time zone without knowing the browser's, and the UI has no script to
-// learn it (the log page aside). The exact time, in UTC, is in the
+// learn it (the logs aside). The exact time, in UTC, is in the
 // element's title and datetime.
 
 // now is time.Now; tests replace it.

@@ -1,6 +1,6 @@
 // Package ui serves the browser UI under /app/: server-rendered HTML forms
 // with no JavaScript, signed in with a session cookie.
-// The log page alone loads one script,
+// Only the run page loads one script,
 // the UI's own static/log.js.
 //
 // The UI accepts only its cookie, never a bearer token, and every request
@@ -117,7 +117,7 @@ func NewHandler(q db.Querier, opts Options) (http.Handler, error) {
 	if g := opts.GitHub; g != nil && (g.OAuth == nil || g.App == nil || len(g.AllowedOrgs) == 0) {
 		return nil, errors.New("ui: GitHub sign-in needs OAuth, the App and at least one allowed organization")
 	}
-	for _, page := range []string{"home", "login", "error", "tokens", "runlog", "workspaces", "overview", "runs", "run", "variables", "access", "states"} {
+	for _, page := range []string{"home", "login", "error", "tokens", "workspaces", "overview", "runs", "run", "variables", "access", "states"} {
 		t, err := template.New(page).Funcs(templateFuncs).ParseFS(files, "templates/layout.html", "templates/"+page+".html")
 		if err != nil {
 			return nil, err
@@ -165,7 +165,6 @@ func NewHandler(q db.Querier, opts Options) (http.Handler, error) {
 	mux.HandleFunc("GET /app/orgs/{org}/workspaces/{ws}/states", h.signedIn(h.states))
 	mux.HandleFunc("GET /app/runs/{id}", h.signedIn(h.run))
 	mux.HandleFunc("POST /app/runs/{id}/{action}", h.signedIn(h.runAction))
-	mux.HandleFunc("GET /app/runs/{id}/{phase}/log", h.signedIn(h.logPage))
 	mux.HandleFunc("GET /app/runs/{id}/{phase}/log.json", h.signedIn(h.logDiff))
 	mux.HandleFunc("GET /app/runs/{id}/{phase}/log.txt", h.signedIn(h.logText))
 	mux.HandleFunc("/app/", func(w http.ResponseWriter, r *http.Request) {
@@ -263,8 +262,8 @@ type pageData struct {
 	Next string
 	// Tokens is the token page's data.
 	Tokens *tokensPage
-	// Log is the log page's data.
-	Log *runLog
+	// Logs are the logs on the run page, in the order of the phases.
+	Logs []*runLog
 	// The pages of organizations, workspaces and runs (runs.go).
 	Orgs           []orgItem
 	Org, Workspace string
