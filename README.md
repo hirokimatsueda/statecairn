@@ -78,10 +78,10 @@ Changes to Outputs:
   + bucket = (known after apply)
 ```
 
-A run that applies waits for approval in the web UI. The approver is shown the SHA-256 of the configuration that will be applied:
+A run that applies waits for approval in the web UI. The approver sees the plan log and the SHA-256 of the configuration that will be applied on the same page:
 
 <p align="center">
-  <img src="docs/images/ui-run.png" alt="The run page: a planned run that needs one approval from the team approvers, with Approve and Reject buttons and the SHA-256 of the configuration" width="800">
+  <img src="docs/images/ui-run.png" alt="The run page: a planned run that needs one approval from the team approvers, with Approve and Reject buttons, the SHA-256 of the configuration and the plan log" width="800">
 </p>
 
 The workspaces of an organization, with their projects, tags and latest runs:
